@@ -85,11 +85,10 @@
   .fill-chip.clear-chip.selected{background:#fef2f2;border-color:#ef4444;color:#b91c1c;}
   .main-table.fill-editing td.data-cell{cursor:crosshair;
           outline:1px dashed rgba(34,197,94,.5);outline-offset:-3px;}
-  .main-table.fill-editing td.data-cell .cell-text{pointer-events:none;}
+  .main-table.fill-editing td.data-cell .v{pointer-events:none;}
   .main-table.style-editing .style-cell{cursor:crosshair;
           outline:1px dashed rgba(59,130,246,.45);outline-offset:-3px;}
-  .main-table.style-editing .style-cell .v,
-  .main-table.style-editing .style-cell .cell-text{pointer-events:none;}
+  .main-table.style-editing .style-cell .v{pointer-events:none;}
   table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;background:#fff;}
   th,td{border-right:1px solid #c5cdd6;border-bottom:1px solid #c5cdd6;
         text-align:center;height:44px;padding:0;position:relative;}
@@ -123,8 +122,7 @@
   tr.row-white .v[contenteditable]:hover{background:rgba(59,130,246,.10);box-shadow:0 0 0 1px #93c5fd inset;}
   tr.row-white .v[contenteditable]:focus{background:#fff;box-shadow:0 0 0 2px #3b82f6;}
   /* 已设样式：内层文字继承格子文字色，编辑态用半透明白覆盖层保证可读 */
-  .main-table .style-on .v,
-  .main-table .style-on .cell-text{color:inherit;}
+  .main-table .style-on .v{color:inherit;}
   .main-table .style-on .v[contenteditable]:hover{background:rgba(255,255,255,.14);
           box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
   .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
@@ -134,21 +132,10 @@
   .main-table td.count-cell.status-ok{background:#CAF2C2;}
   .main-table td.count-cell.status-high{background:#FFD1CA;}
   td.data-cell{position:relative;padding:0;}
-  td.popup-open{background:#eef2ff !important;box-shadow:inset 0 0 0 2px #3b82f6;}
-  td.popup-open .cell-text{color:#1d4ed8;}
-  .cell-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-             padding:3px 8px;font-weight:600;color:#111827;font-variant-numeric:tabular-nums;}
-  select.cell-select{display:none;}   /* 原生下拉彻底隐藏，只保留白色自定义弹窗 */
+  td.data-cell .v{font-weight:600;font-variant-numeric:tabular-nums;}
   td.e6 .v[contenteditable]:focus{background:transparent;box-shadow:inset 0 0 0 2px #3b82f6;}
   tr td.e6{background:#E6E6E6;}
   tr td.e6 .v{font-weight:600;}
-  .cell-popup{position:fixed;display:none;background:#fff;border:1px solid #cbd5e1;
-              border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.18);z-index:60;
-              max-height:240px;overflow:auto;padding:4px 0;}
-  .cell-popup.open{display:block;}
-  .popup-item{padding:8px 14px;font-size:14px;color:#111827;cursor:pointer;white-space:nowrap;}
-  .popup-item:hover{background:#f1f5f9;}
-  .popup-item.active{background:#eef2ff;color:#1d4ed8;}
   .note-mod{margin-top:20px;}
   .mod-title{font-weight:600;font-size:14px;color:#1f2937;margin-bottom:8px;}
   #note{width:100%;height:auto;min-height:64px;border:1px solid #cbd5e1;border-radius:8px;
@@ -211,7 +198,7 @@
     <div class="desc-text">
       <ul>
         <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行（第八行名称清空，显示灰色占位“--”）</li>
-        <li>主表数据格（第 <span data-desc="cols"></span> 列）<b>点击即弹出下拉选择</b>：选项 = 第八行“总计”右侧的非“--”内容，第八行改名后选项与已选内容自动同步；未选择的格子在下拉列表中显示[空]，单元格内显示为空白</li>
+        <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b>；第 <span data-desc="countRow"></span> 行按第八行名称精确统计其在数据区出现的次数</li>
         <li><b>第 <span data-desc="countRow"></span> 行</b>自动统计每个名称在第 <span data-desc="dataRows"></span> 行数据中出现的次数（0 不显示）</li>
         <li><b>第 <span data-desc="numRow"></span> 行第 1 格</b>为第 <span data-desc="numRow"></span> 行数字之和</li>
         <li>第一列深灰格文字可直接编辑</li>
@@ -249,7 +236,6 @@
     </div>
   </div>
 </div>
-<div id="cell-popup" class="cell-popup"></div>
 <div id="scheme-popup" class="scheme-popup"></div>
 <script>
 (function(){
@@ -359,13 +345,7 @@
       for (var cc = 2; cc <= CFG.COLS; cc++){
         var cell = mk('td', 'data-cell');
         markStyleable(cell, r, cc);
-        var text = mk('span', 'cell-text');
-        text.dataset.cur = r + ',' + cc;
-        cell.appendChild(text);
-        var sel = mk('select', 'cell-select');
-        sel.dataset.rc = r + ',' + cc;
-        sel.appendChild(new Option('[空]', ''));
-        cell.appendChild(sel);
+        cell.appendChild(editableSpan('v data-v', r + ',' + cc, ''));
         tr.appendChild(cell);
       }
       tbody.appendChild(tr);
@@ -440,12 +420,6 @@
     if (actual !== expected){
       console.error('[方案] data-rc 数量异常：期望 ' + expected + '，实际 ' + actual);
     }
-    document.querySelectorAll('select.cell-select').forEach(function(sel){
-      var rc = sel.dataset.rc;
-      if (!sel.parentElement.querySelector('.cell-text[data-cur="' + rc + '"]')){
-        console.error('[方案] 单元格显示与取值未配对：' + rc);
-      }
-    });
   }
 
   function fillDesc(){
@@ -479,7 +453,6 @@
   // ===== 单元格读写 =====
   function cellText(el){
     if(!el) return '';
-    if(el.tagName === 'SELECT') return el.value;
     return el.textContent.trim();
   }
   function rawText(r, c){ return cellText(grid[r + ',' + c]); }
@@ -496,25 +469,7 @@
   function setCellValue(rc, value){
     var el = grid[rc];
     if(!el) return;
-    var v = (value === null || value === undefined) ? '' : String(value);
-    if(el.classList.contains('computed')){
-      el.textContent = v;
-      return;
-    }
-    if(el.tagName === 'SELECT'){
-      if(v !== ''){
-        var exists = false;
-        for (var i = 0; i < el.options.length; i++){
-          if(el.options[i].value === v){ exists = true; break; }
-        }
-        if(!exists) el.appendChild(new Option(v, v));
-      }
-      el.value = v;
-      var sp = el.parentElement.querySelector('.cell-text');
-      if(sp) sp.textContent = v;
-    } else {
-      el.textContent = v;
-    }
+    el.textContent = (value === null || value === undefined) ? '' : String(value);
   }
   function collect(){
     var data = {};
@@ -532,20 +487,6 @@
       var ph = placeholderFor(rc);
       if(ph && v === ph) v = '';          // 旧存档里的默认文字按占位显示
       setCellValue(rc, v);
-    });
-  }
-  function rebuildOptions(){
-    var opts = [];
-    for (var c = 2; c <= CFG.COLS; c++){
-      var t = rawText(CFG.ROWS.source, c);
-      if(t !== '' && t !== '--' && opts.indexOf(t) === -1) opts.push(t);
-    }
-    document.querySelectorAll('select.cell-select').forEach(function(sel){
-      var cur = sel.value;
-      while(sel.options.length) sel.remove(0);
-      sel.appendChild(new Option('[空]', ''));
-      opts.forEach(function(o){ sel.appendChild(new Option(o, o)); });
-      if(cur !== '' && opts.indexOf(cur) !== -1) sel.value = cur;
     });
   }
   function compute(){
@@ -683,7 +624,6 @@
     var s = current();
     styleEdit.working = cloneStyles(s ? s.styles : null);
     styleEdit.active = true;
-    closePopup();
     styleBar.classList.add('open');
     mainTable.classList.add('style-editing');
     styleBtn.textContent = '样式选择中';
@@ -814,13 +754,13 @@
   }
   function fillCell(td){
     if(fillEdit.field === null) return;
-    var sel = td.querySelector('select.cell-select');
-    if(!sel) return;
+    var sp = td.querySelector('.v[data-rc]');
+    if(!sp) return;
     // 同字段二次点击：取消该格内容；其余情况填入当前字段
-    if(fillEdit.field !== '' && sel.value === fillEdit.field){
-      setCellValue(sel.dataset.rc, '');
+    if(fillEdit.field !== '' && cellText(sp) === fillEdit.field){
+      setCellValue(sp.dataset.rc, '');
     } else {
-      setCellValue(sel.dataset.rc, fillEdit.field);
+      setCellValue(sp.dataset.rc, fillEdit.field);
     }
     compute();
   }
@@ -829,12 +769,11 @@
     if(styleEdit.active) exitStyleEdit(true);
     fillEdit.snapshot = {};
     document.querySelectorAll('.main-table td.data-cell').forEach(function(td){
-      var sel = td.querySelector('select.cell-select');
-      if(sel) fillEdit.snapshot[sel.dataset.rc] = sel.value;
+      var sp = td.querySelector('.v[data-rc]');
+      if(sp) fillEdit.snapshot[sp.dataset.rc] = cellText(sp);
     });
     fillEdit.active = true;
     fillEdit.field = null;
-    closePopup();
     fillBar.classList.add('open');
     mainTable.classList.add('fill-editing');
     fillBtn.textContent = '字段填充中';
@@ -878,7 +817,7 @@
   });
 
   // ===== 方案存储 =====
-  var schemes = [], currentId = null, prevSrc = {};
+  var schemes = [], currentId = null;
   function current(){
     for (var i = 0; i < schemes.length; i++) if(schemes[i].id === currentId) return schemes[i];
     return null;
@@ -905,9 +844,6 @@
     var el = document.getElementById('scheme-name');
     if(el && document.activeElement !== el) el.textContent = s ? s.name : '';
   }
-  function initPrev(){
-    for (var c = 2; c <= CFG.COLS; c++) prevSrc[c] = rawText(CFG.ROWS.source, c);
-  }
   function switchScheme(id){
     disarmConfirms();
     if(fillEdit.active) exitFillEdit(false);
@@ -918,43 +854,19 @@
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
     autoSizeNote();
-    initPrev();
-    rebuildOptions();
     compute();
     applyStyles(s ? s.styles : null);
     refreshSchemeBar();
     saveStore();
-  }
-  function handleSrcRename(el){
-    var rc = el && el.dataset ? el.dataset.rc : '';
-    if(!rc) return;
-    var parts = rc.split(',');
-    if(Number(parts[0]) !== CFG.ROWS.source || Number(parts[1]) < 2) return;
-    var c = parts[1];
-    var newName = cellText(el);
-    var oldName = prevSrc[c];
-    if(oldName && oldName !== newName){
-      document.querySelectorAll('select.cell-select').forEach(function(sel){
-        if(sel.value === oldName) setCellValue(sel.dataset.rc, newName);
-      });
-    }
-    prevSrc[c] = newName;
   }
   function resetCells(endRow){
     if(fillEdit.active) exitFillEdit(false);
     for (var r = 2; r <= endRow; r++){
       for (var c = 2; c <= CFG.COLS; c++){
         var rc = r + ',' + c;
-        if(!grid[rc]) continue;
-        if(r === CFG.ROWS.source){
-          setCellValue(rc, '');
-          prevSrc[c] = '';
-        } else {
-          setCellValue(rc, '');
-        }
+        if(grid[rc]) setCellValue(rc, '');
       }
     }
-    rebuildOptions();
     compute();
     saveCurrent();
   }
@@ -1026,58 +938,7 @@
   window.addEventListener('scroll', closeSchemePopup, true);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSchemePopup(); });
 
-  // ===== 数据格下拉 =====
-  var popup = document.getElementById('cell-popup');
-  var popupFor = null;
-  function closePopup(){
-    popup.classList.remove('open');
-    if(popupFor) popupFor.parentElement.classList.remove('popup-open');
-    popupFor = null;
-  }
-  function openPopup(selectEl){
-    closePopup();                          // 先关闭已打开的弹窗（一次只显示一个）
-    popupFor = selectEl;
-    selectEl.parentElement.classList.add('popup-open');
-    popup.innerHTML = '';
-    Array.from(selectEl.options).forEach(function(o){
-      var item = document.createElement('div');
-      item.className = 'popup-item' + (o.selected ? ' active' : '');
-      item.dataset.value = o.value;
-      item.textContent = o.textContent;
-      popup.appendChild(item);
-    });
-    var rect = selectEl.parentElement.getBoundingClientRect();
-    popup.style.minWidth = Math.max(rect.width, 140) + 'px';
-    popup.style.left = rect.left + 'px';
-    popup.style.top = (rect.bottom + 4) + 'px';
-    popup.style.visibility = 'hidden';
-    popup.classList.add('open');
-    var h = popup.offsetHeight;
-    if(rect.bottom + h > window.innerHeight) popup.style.top = (rect.top - h - 4) + 'px';
-    popup.style.visibility = 'visible';
-  }
-  popup.addEventListener('click', function(e){
-    var item = e.target.closest('.popup-item'); if(!item) return;
-    if(!popupFor) return;
-    setCellValue(popupFor.dataset.rc, item.dataset.value);
-    closePopup();
-    compute();
-    saveCurrent();
-  });
-  document.addEventListener('mousedown', function(e){
-    if(!popup.classList.contains('open')) return;
-    if(popup.contains(e.target)) return;
-    var cell = e.target.closest ? e.target.closest('td.data-cell') : null;
-    if(cell) return;
-    closePopup();
-  });
-  window.addEventListener('scroll', function(e){
-    if(popup.contains(e.target)) return;     // 弹层内部滚动不关闭
-    closePopup();
-  }, true);
-  window.addEventListener('resize', closePopup);
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closePopup(); });
-
+  // ===== 数据格输入 =====
   mainTable.addEventListener('click', function(e){
     if(fillEdit.active){
       var fillTd = e.target.closest ? e.target.closest('td.data-cell') : null;
@@ -1089,10 +950,6 @@
       if(styleCell) applyStyleToCell(styleCell);
       return;
     }
-    var td = e.target.closest ? e.target.closest('td.data-cell') : null;
-    if(!td) return;
-    var sel = td.querySelector('select.cell-select');
-    if(sel) openPopup(sel);
   });
 
   // ===== 删除 / 重置 =====
@@ -1127,8 +984,6 @@
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
     autoSizeNote();
-    initPrev();
-    rebuildOptions();
     compute();
     applyStyles(s ? s.styles : null);
     refreshSchemeBar();
@@ -1328,11 +1183,6 @@
   window.addEventListener('resize', autoSizeNote);
 
   mainTable.addEventListener('input', function(e){
-    if(e.target && e.target.tagName === 'SELECT'){
-      setCellValue(e.target.dataset.rc, e.target.value);   // 空显示为空白
-    }
-    handleSrcRename(e.target);
-    rebuildOptions();
     compute();
     saveCurrent();
   });
@@ -1383,8 +1233,6 @@
   applyData((current() || {data: defaultData()}).data);
   if(noteEl) noteEl.value = (current() || {note: ''}).note || '';
   autoSizeNote();
-  initPrev();
-  rebuildOptions();
   compute();
   applyStyles(current() ? current().styles : null);
   refreshSchemeBar();
