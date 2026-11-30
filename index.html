@@ -130,7 +130,10 @@
   .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
           box-shadow:0 0 0 2px #3b82f6;}
   /* 第10行统计色用 class 表达，用户自设底色（内联样式）可以覆盖 */
-  .main-table td.count-cell.status-low{background:#E6E6E6;}
+  /* 第9行默认浅灰；第10行默认白，达标/超额仍用绿/红提示 */
+  .main-table td.num-cell{background:#E6E6E6;}
+  .main-table td.count-cell{background:#fff;}
+  .main-table td.count-cell.status-low{background:#fff;}
   .main-table td.count-cell.status-ok{background:#CAF2C2;}
   .main-table td.count-cell.status-high{background:#FFD1CA;}
   td.data-cell{position:relative;padding:0;}
@@ -390,7 +393,7 @@
     markStyleable(n1, n, 1);
     rowN.appendChild(n1);
     for (c = 2; c <= CFG.COLS; c++){
-      td = mk('td', 'center');
+      td = mk('td', 'center num-cell');
       markStyleable(td, n, c);
       td.appendChild(editableSpan('v num', n + ',' + c, ''));
       rowN.appendChild(td);
