@@ -58,8 +58,11 @@
   .style-bar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;
              padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;}
   .style-bar.open{display:flex;}
+  .style-presets-row{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;}
   #style-presets{flex:1 1 auto;}
   .style-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
+  .style-actions-left,.style-actions-right{display:flex;align-items:center;gap:8px;}
+  .style-actions-right{margin-left:auto;}
   .style-chip{border:1px solid rgba(0,0,0,.2);border-radius:5px;padding:4px 9px;min-height:26px;
               font:600 12px "PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;
               line-height:1.1;flex:none;}
@@ -160,7 +163,7 @@
     .scheme-actions{order:1;flex-wrap:wrap;}
     .scheme-main{order:2;flex:1 1 100%;}
     .scheme-main .scheme-combo{flex:1 1 auto;width:auto;}
-    #style-presets{flex:1 1 100%;}
+    .style-presets-row{flex:1 1 100%;}
     .style-actions{flex:1 1 100%;margin-left:0;}
   }
 </style>
@@ -191,13 +194,19 @@
     <button class="btn primary" id="btn-reset-all">重置</button>
   </div>
   <div class="style-bar" id="style-bar">
-    <span id="style-presets" style="display:flex;gap:6px;flex-wrap:wrap"></span>
-    <div class="style-actions">
+    <div class="style-presets-row">
+      <span id="style-presets" style="display:flex;gap:6px;flex-wrap:wrap"></span>
       <button class="swatch clear" type="button" id="style-eraser" title="清空该格样式"></button>
-      <button class="btn" type="button" id="style-add-preset">新增</button>
-      <button class="btn" type="button" id="style-clear-all">清空全部</button>
-      <button class="btn primary" type="button" id="style-confirm">确认</button>
-      <button class="btn" type="button" id="style-cancel">取消</button>
+    </div>
+    <div class="style-actions">
+      <div class="style-actions-left">
+        <button class="btn" type="button" id="style-add-preset">新增</button>
+        <button class="btn" type="button" id="style-clear-all">清空全部</button>
+      </div>
+      <div class="style-actions-right">
+        <button class="btn primary" type="button" id="style-confirm">确认</button>
+        <button class="btn" type="button" id="style-cancel">取消</button>
+      </div>
     </div>
   </div>
   <div class="style-bar" id="fill-bar">
