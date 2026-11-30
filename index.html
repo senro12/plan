@@ -130,11 +130,9 @@
           box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
   .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
           box-shadow:0 0 0 2px #3b82f6;}
-  /* 第9行默认浅灰；第10行与第9行目标相同时不填充，小于或大于显示红色 */
+  /* 第9行默认浅灰；第10行默认白，内容与底色均手动维护 */
   .main-table td.num-cell{background:#E6E6E6;}
   .main-table td.count-cell{background:#fff;}
-  .main-table td.count-cell.status-ok{background:#fff;}
-  .main-table td.count-cell.status-diff{background:#FFD1CA;}
   td.data-cell{position:relative;padding:0;}
   td.data-cell .v{font-weight:600;font-variant-numeric:tabular-nums;}
   .main-table td.num-cell .v[contenteditable]:focus{background:transparent;
@@ -211,9 +209,8 @@
     <div class="desc-text">
       <ul>
         <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行的文本与样式（第八行名称清空，显示灰色占位“--”）</li>
-        <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b>；第 <span data-desc="countRow"></span> 行按第八行名称精确统计其在数据区出现的次数</li>
-        <li><b>第 <span data-desc="countRow"></span> 行</b>自动统计每个名称在第 <span data-desc="dataRows"></span> 行数据中出现的次数（0 不显示）</li>
-        <li><b>第 <span data-desc="numRow"></span> 行第 1 格</b>为第 <span data-desc="numRow"></span> 行数字之和</li>
+        <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b></li>
+        <li><b>第 <span data-desc="countRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>为可编辑格，不自动统计、不自动填色；<b>第 <span data-desc="numRow"></span> 行与第 <span data-desc="countRow"></span> 行第 1 格</b>分别为对应行数字之和</li>
         <li>第一列深灰格文字可直接编辑</li>
         <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；点「清空全部」清空第 2～6 行第 2～9 列的内容；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
@@ -424,7 +421,7 @@
       td = mk('td', 'center count-cell');
       if(c === CFG.SEP_COL) td.classList.add('col-sep');
       markStyleable(td, k, c);
-      td.appendChild(plainSpan('v computed', k + ',' + c));
+      td.appendChild(editableSpan('v num', k + ',' + c, ''));
       rowK.appendChild(td);
     }
     tbody.appendChild(rowK);
@@ -448,6 +445,7 @@
       dataRows: CFG.ROWS.data[0] + '～' + CFG.ROWS.data[CFG.ROWS.data.length - 1],
       allRows: CFG.ROWS.data[0] + '～' + CFG.ROWS.count,
       countRow: String(CFG.ROWS.count),
+      colMax: String(CFG.COLS),
       numRow: String(CFG.ROWS.number)
     };
     document.querySelectorAll('[data-desc]').forEach(function(el){
@@ -515,41 +513,18 @@
     });
   }
   function compute(){
-    var counts = [];
-    var labelRow = CFG.ROWS.source, numRow = CFG.ROWS.number, cntRow = CFG.ROWS.count;
-    for (var c = 2; c <= CFG.COLS; c++){
-      var label = rawText(labelRow, c).toLowerCase();
-      var cnt = 0;
-      if(label !== '' && label !== '--'){
-        CFG.ROWS.data.forEach(function(r){
-          for (var cc = 2; cc <= CFG.COLS; cc++){
-            var t = rawText(r, cc).toLowerCase();
-            if(t !== '' && t === label) cnt++;
-          }
-        });
-      }
-      counts.push(cnt);
-      setDisplay(cntRow + ',' + c, cnt);
-      // 状态底色：与第9行目标相同不填充，小于或大于显示红色；无目标不填充
-      var target = val(numRow, c);
-      var el = grid[cntRow + ',' + c];
-      var tdEl = el ? el.parentElement : null;
-      if(tdEl){
-        tdEl.classList.remove('status-ok', 'status-diff');
-        if(target !== null){
-          if(cnt === target) tdEl.classList.add('status-ok');
-          else tdEl.classList.add('status-diff');
-        }
-      }
-    }
+    var numRow = CFG.ROWS.number, cntRow = CFG.ROWS.count;
     var sum9 = 0;
-    for (var c2 = 2; c2 <= CFG.COLS; c2++){
-      var n2 = val(numRow, c2);
-      if(n2 !== null) sum9 += n2;
+    for (var c = 2; c <= CFG.COLS; c++){
+      var n = val(numRow, c);
+      if(n !== null) sum9 += n;
     }
     setDisplay(numRow + ',1', sum9);
     var sum10 = 0;
-    for (var i = 0; i < counts.length; i++) sum10 += counts[i];
+    for (var c2 = 2; c2 <= CFG.COLS; c2++){
+      var n2 = val(cntRow, c2);
+      if(n2 !== null) sum10 += n2;
+    }
     setDisplay(cntRow + ',1', sum10);
   }
 
