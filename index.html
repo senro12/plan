@@ -96,6 +96,7 @@
         text-align:center;height:44px;padding:0;position:relative;}
   th:last-child,td:last-child{border-right:2px solid #94a3b8;}
   th:first-child,td:first-child{border-left:2px solid #94a3b8;}
+  .main-table .col-sep{border-left:2px solid #94a3b8;}
   thead th{border-top:2px solid #94a3b8;}
   tr:last-child td{border-bottom:2px solid #94a3b8;}
   tr.row-hd th{background:#203864;color:#fff;font-weight:600;}
@@ -254,6 +255,7 @@
   // ===== 配置（改结构只动这里） =====
   var CFG = {
     COLS: 9,
+    SEP_COL: 6,
     ROWS: { header: 1, data: [2, 3, 4, 5, 6], gray: 7, source: 8, number: 9, count: 10 }
   };
   // 第7行自第2列起的分段宽度：2～5、6～9
@@ -341,6 +343,7 @@
     var headRow = mk('tr', 'row-hd');
     for (c = 1; c <= CFG.COLS; c++){
       var th = mk('th', c === 1 ? 'center black' : 'center');
+      if(c === CFG.SEP_COL) th.classList.add('col-sep');
       markStyleable(th, CFG.ROWS.header, c);
       if(c === 1) th.appendChild(editableSpan('v', '1,1', DEFAULTS['1,1']));
       else th.appendChild(placeholderSpan('v', '1,' + c, '名称' + (c - 1)));
@@ -356,6 +359,7 @@
       tr.appendChild(td1);
       for (var cc = 2; cc <= CFG.COLS; cc++){
         var cell = mk('td', 'data-cell');
+        if(cc === CFG.SEP_COL) cell.classList.add('col-sep');
         markStyleable(cell, r, cc);
         cell.appendChild(editableSpan('v data-v', r + ',' + cc, ''));
         tr.appendChild(cell);
@@ -373,6 +377,7 @@
     GRAY_SPANS.forEach(function(width){
       var gtd = mk('td', 'center e6');
       gtd.colSpan = width;
+      if(spanCol === CFG.SEP_COL) gtd.classList.add('col-sep');
       gtd.appendChild(editableSpan('v', g + ',' + spanCol, ''));
       markStyleable(gtd, g, spanCol);
       rowG.appendChild(gtd);
@@ -388,6 +393,7 @@
     rowS.appendChild(s1);
     for (c = 2; c <= CFG.COLS; c++){
       td = mk('td', 'center');
+      if(c === CFG.SEP_COL) td.classList.add('col-sep');
       td.appendChild(placeholderSpan('v', s + ',' + c, '--'));
       rowS.appendChild(td);
     }
@@ -401,6 +407,7 @@
     rowN.appendChild(n1);
     for (c = 2; c <= CFG.COLS; c++){
       td = mk('td', 'center num-cell');
+      if(c === CFG.SEP_COL) td.classList.add('col-sep');
       markStyleable(td, n, c);
       td.appendChild(editableSpan('v num', n + ',' + c, ''));
       rowN.appendChild(td);
@@ -415,6 +422,7 @@
     rowK.appendChild(k1);
     for (c = 2; c <= CFG.COLS; c++){
       td = mk('td', 'center count-cell');
+      if(c === CFG.SEP_COL) td.classList.add('col-sep');
       markStyleable(td, k, c);
       td.appendChild(plainSpan('v computed', k + ',' + c));
       rowK.appendChild(td);
