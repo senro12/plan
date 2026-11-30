@@ -68,7 +68,6 @@
   .swatch.clear{background:#fff;overflow:hidden;}
   .swatch.clear::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;
                        background:#ef4444;transform:rotate(-45deg);}
-  .swatch-label{font-size:12px;color:#4b5563;}
   #style-confirm{margin-left:auto;}
   #fill-confirm{margin-left:auto;}
   .preset-grid{display:flex;gap:18px;margin-bottom:12px;}
@@ -176,7 +175,6 @@
     <button class="btn primary" id="btn-reset-all">重置</button>
   </div>
   <div class="style-bar" id="style-bar">
-    <span class="swatch-label">样式：</span>
     <span id="style-presets" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     <button class="swatch clear" type="button" id="style-eraser" title="清空该格样式"></button>
     <button class="btn" type="button" id="style-add-preset">新增预设</button>
@@ -185,7 +183,6 @@
     <button class="btn" type="button" id="style-cancel">取消</button>
   </div>
   <div class="style-bar" id="fill-bar">
-    <span class="swatch-label">字段：</span>
     <span id="fill-chips" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     <button class="btn primary" type="button" id="fill-confirm">确认</button>
     <button class="btn" type="button" id="fill-cancel">取消</button>
