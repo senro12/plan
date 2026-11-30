@@ -129,13 +129,11 @@
           box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
   .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
           box-shadow:0 0 0 2px #3b82f6;}
-  /* 第10行统计色用 class 表达，用户自设底色（内联样式）可以覆盖 */
-  /* 第9行默认浅灰；第10行默认白，达标/超额仍用绿/红提示 */
+  /* 第9行默认浅灰；第10行与第9行目标相同时不填充，小于或大于显示红色 */
   .main-table td.num-cell{background:#E6E6E6;}
   .main-table td.count-cell{background:#fff;}
-  .main-table td.count-cell.status-low{background:#fff;}
-  .main-table td.count-cell.status-ok{background:#CAF2C2;}
-  .main-table td.count-cell.status-high{background:#FFD1CA;}
+  .main-table td.count-cell.status-ok{background:#fff;}
+  .main-table td.count-cell.status-diff{background:#FFD1CA;}
   td.data-cell{position:relative;padding:0;}
   td.data-cell .v{font-weight:600;font-variant-numeric:tabular-nums;}
   .main-table td.num-cell .v[contenteditable]:focus{background:transparent;
@@ -524,15 +522,16 @@
       }
       counts.push(cnt);
       setDisplay(cntRow + ',' + c, cnt);
-      // 状态底色：少于默认灰 / 等于浅绿 / 大于浅红（目标 = 第 9 行对应数字）
+      // 状态底色：与第9行目标相同不填充，小于或大于显示红色；无目标不填充
       var target = val(numRow, c);
       var el = grid[cntRow + ',' + c];
       var tdEl = el ? el.parentElement : null;
       if(tdEl){
-        tdEl.classList.remove('status-low', 'status-ok', 'status-high');
-        if(target !== null && cnt === target) tdEl.classList.add('status-ok');
-        else if(target !== null && cnt > target) tdEl.classList.add('status-high');
-        else tdEl.classList.add('status-low');
+        tdEl.classList.remove('status-ok', 'status-diff');
+        if(target !== null){
+          if(cnt === target) tdEl.classList.add('status-ok');
+          else tdEl.classList.add('status-diff');
+        }
       }
     }
     var sum9 = 0;
