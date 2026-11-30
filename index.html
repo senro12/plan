@@ -197,7 +197,7 @@
     <div class="mod-title">说明</div>
     <div class="desc-text">
       <ul>
-        <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行（第八行名称清空，显示灰色占位“--”）</li>
+        <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行的文本与样式（第八行名称清空，显示灰色占位“--”）</li>
         <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b>；第 <span data-desc="countRow"></span> 行按第八行名称精确统计其在数据区出现的次数</li>
         <li><b>第 <span data-desc="countRow"></span> 行</b>自动统计每个名称在第 <span data-desc="dataRows"></span> 行数据中出现的次数（0 不显示）</li>
         <li><b>第 <span data-desc="numRow"></span> 行第 1 格</b>为第 <span data-desc="numRow"></span> 行数字之和</li>
@@ -205,7 +205,7 @@
         <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
-        <li><b>样式选择</b>：预设有黑底白字、深灰底白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增预设」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式。确认后随当前方案保存；第一行与第八行的第 2～9 格不可设置，「重置」按钮不会清除已设样式</li>
+        <li><b>样式选择</b>：预设有黑底白字、深灰底白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增预设」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式。确认后随当前方案保存；第一行与第八行的第 2～9 格不可设置；「重置」会连同第 2～10 行第 2～9 格的样式一起清除，第一行与第一列的样式保留</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
         <li>多方案之间数据相互独立，可随时切换、新增、改名、删除</li>
       </ul>
@@ -426,7 +426,7 @@
     var map = {
       cols: '2～' + CFG.COLS,
       dataRows: CFG.ROWS.data[0] + '～' + CFG.ROWS.data[CFG.ROWS.data.length - 1],
-      allRows: CFG.ROWS.data[0] + '～' + CFG.ROWS.number,
+      allRows: CFG.ROWS.data[0] + '～' + CFG.ROWS.count,
       countRow: String(CFG.ROWS.count),
       numRow: String(CFG.ROWS.number)
     };
@@ -861,12 +861,17 @@
   }
   function resetCells(endRow){
     if(fillEdit.active) exitFillEdit(false);
+    if(styleEdit.active) exitStyleEdit(false);
+    var s = current();
     for (var r = 2; r <= endRow; r++){
       for (var c = 2; c <= CFG.COLS; c++){
         var rc = r + ',' + c;
-        if(grid[rc]) setCellValue(rc, '');
+        var el = grid[rc];
+        if(el && !el.classList.contains('computed')) setCellValue(rc, '');
+        if(s && s.styles) delete s.styles[rc];
       }
     }
+    applyStyles(s ? s.styles : null);
     compute();
     saveCurrent();
   }
@@ -1036,8 +1041,8 @@
 
   document.getElementById('btn-reset-all').addEventListener('click', function(){
     openConfirmDialog('确认重置？',
-      '将清空第 ' + CFG.ROWS.data[0] + '～' + CFG.ROWS.number + ' 行的数据（第八行名称一并清空）。',
-      function(){ resetCells(CFG.ROWS.number); });
+      '将清空第 ' + CFG.ROWS.data[0] + '～' + CFG.ROWS.count + ' 行、第 2～' + CFG.COLS + ' 列的文本与样式（第八行名称一并清空）。',
+      function(){ resetCells(CFG.ROWS.count); });
   });
 
   // 待确认态逃生口：点别处或按 Esc 取消
