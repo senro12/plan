@@ -98,7 +98,7 @@
   .main-table th:nth-child(n+2){width:72px;}
   table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;background:#fff;}
   th,td{border-right:1px solid #c5cdd6;border-bottom:1px solid #c5cdd6;
-        text-align:center;height:44px;padding:0;position:relative;}
+        text-align:center;vertical-align:middle;height:44px;padding:0;position:relative;}
   th:last-child,td:last-child{border-right:2px solid #94a3b8;}
   th:first-child,td:first-child{border-left:2px solid #94a3b8;
         position:sticky;left:0;z-index:2;background-clip:padding-box;}
@@ -115,10 +115,11 @@
   .v{border-radius:0;outline:none;cursor:text;transition:background .12s,box-shadow .12s;}
   .v.computed{cursor:default;font-weight:600;color:#111827;}
   .v.num{font-weight:600;}
-  th .v, td .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-               padding:2px 6px;}
+  th .v, td .v{display:flex;align-items:center;justify-content:center;width:100%;
+               min-height:40px;padding:2px 6px;box-sizing:border-box;
+               white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4;}
   /* 空内容时 flex 不会居中光标行盒，改用行高让编辑光标上下居中 */
-  th .v:empty, td .v:empty{display:block;line-height:38px;text-align:center;}
+  th .v:empty, td .v:empty{display:block;line-height:40px;text-align:center;}
   td.dg .v, tr.row-hd .v, tr.row-src .v{color:#fff;}
   .v[data-ph]:empty::before{content:attr(data-ph);opacity:.4;pointer-events:none;}
   .v[data-ph]:focus::before{content:none;}
@@ -234,7 +235,7 @@
     <div class="desc-text">
       <ul>
         <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行的文本与样式（第八行名称清空，显示灰色占位“--”）</li>
-        <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b></li>
+        <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b>；按 Enter 换行，长文本自动折行，行高随内容增加</li>
         <li><b>第 <span data-desc="countRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>为可编辑格，不自动统计、不自动填色；<b>第 <span data-desc="numRow"></span> 行与第 <span data-desc="countRow"></span> 行第 1 格</b>分别为对应行数字之和</li>
         <li>第一列深灰格文字可直接编辑；表格最小宽度 632px（第 1 列 56px、第 2～9 列每列 72px），屏幕更窄时表格下方出现横向滚动条，滚动时第一列固定不动</li>
         <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
@@ -501,7 +502,9 @@
   // ===== 单元格读写 =====
   function cellText(el){
     if(!el) return '';
-    return el.textContent.trim();
+    // innerText 会把 <br>、块级换行转成 \n，保证多行内容能持久化
+    var t = (typeof el.innerText === 'string') ? el.innerText : el.textContent;
+    return t.replace(/\u00a0/g, ' ').trim();
   }
   function rawText(r, c){ return cellText(grid[r + ',' + c]); }
   function val(r, c){
@@ -1258,10 +1261,42 @@
     saveCurrent();
   });
 
-  // 清空后残留 <br> 会导致占位不恢复，离开编辑时归一化
+  // Enter 在可编辑单元格内插入换行（composition 期间交给输入法）
+  function insertLineBreakAtCaret(){
+    var ok = false;
+    try{ ok = document.execCommand('insertLineBreak'); }catch(err){ ok = false; }
+    if(!ok){
+      try{ ok = document.execCommand('insertText', false, '\n'); }catch(err2){ ok = false; }
+    }
+    if(ok) return;
+    var sel = window.getSelection();
+    if(!sel || !sel.rangeCount) return;
+    var range = sel.getRangeAt(0);
+    range.deleteContents();
+    var node = document.createTextNode('\n');
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  mainTable.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' || e.isComposing) return;
+    if(styleEdit.active || fillEdit.active) return;
+    var el = e.target && e.target.closest ? e.target.closest('.v[contenteditable]') : null;
+    if(!el || !mainTable.contains(el)) return;
+    e.preventDefault();
+    insertLineBreakAtCaret();
+    compute();
+    saveCurrent();
+  });
+
+  // 清空后残留 <br>/\n 会导致占位不恢复或光标不居中，离开编辑时归一化
   mainTable.addEventListener('focusout', function(e){
     var el = e.target;
-    if(el && el.dataset && el.dataset.ph && el.textContent.trim() === '') el.innerHTML = '';
+    if(!el || !el.classList || !el.classList.contains('v')) return;
+    if(el.getAttribute('contenteditable') === null) return;
+    if(el.textContent.trim() === '') el.innerHTML = '';
   });
 
   // ===== 初始化 =====
