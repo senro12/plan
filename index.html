@@ -54,21 +54,29 @@
   .btn.edit-armed:hover{background:#f1f5f9;}
   .hint{font-size:12px;color:#9ca3af;}
   .btn[data-confirming='1']{color:#b91c1c !important;border-color:#fca5a5 !important;background:#fef2f2 !important;}
-  .color-bar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;
+  .style-bar{display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;
              padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;}
-  .color-bar.open{display:flex;}
+  .style-bar.open{display:flex;}
+  .style-chip{border:1px solid rgba(0,0,0,.2);border-radius:5px;padding:4px 9px;min-height:26px;
+              font:600 12px "PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;
+              line-height:1.1;flex:none;}
+  .style-chip:hover{filter:brightness(1.06);}
+  .style-chip.selected{outline:2px solid #3b82f6;outline-offset:2px;}
   .swatch{width:22px;height:22px;border-radius:5px;border:1px solid #cbd5e1;cursor:pointer;
           padding:0;position:relative;flex:none;}
   .swatch.selected{outline:2px solid #3b82f6;outline-offset:2px;}
   .swatch.clear{background:#fff;overflow:hidden;}
   .swatch.clear::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;
                        background:#ef4444;transform:rotate(-45deg);}
-  .swatch.custom{background:conic-gradient(#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa,#f87171);}
-  .swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;
-                       cursor:pointer;border:none;padding:0;}
   .swatch-label{font-size:12px;color:#4b5563;}
-  #color-confirm{margin-left:auto;}
+  #style-confirm{margin-left:auto;}
   #fill-confirm{margin-left:auto;}
+  .preset-grid{display:flex;gap:18px;margin-bottom:12px;}
+  .preset-field{display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;}
+  .preset-field input[type=color]{width:38px;height:26px;padding:0;border:1px solid #cbd5e1;
+                                  border-radius:4px;background:#fff;cursor:pointer;}
+  .preset-preview{border:1px solid #cbd5e1;border-radius:6px;text-align:center;padding:10px;
+                  font-weight:600;font-size:14px;margin-bottom:12px;}
   .fill-chip{border:1px solid #cbd5e1;border-radius:6px;padding:3px 10px;background:#fff;
              font:12px "PingFang SC","Microsoft YaHei",sans-serif;color:#374151;cursor:pointer;}
   .fill-chip:hover{background:#f1f5f9;}
@@ -78,10 +86,10 @@
   .main-table.fill-editing td.data-cell{cursor:crosshair;
           outline:1px dashed rgba(34,197,94,.5);outline-offset:-3px;}
   .main-table.fill-editing td.data-cell .cell-text{pointer-events:none;}
-  .main-table.color-editing td.paint-cell{cursor:crosshair;
+  .main-table.style-editing .style-cell{cursor:crosshair;
           outline:1px dashed rgba(59,130,246,.45);outline-offset:-3px;}
-  .main-table.color-editing td.paint-cell .v,
-  .main-table.color-editing td.paint-cell .cell-text{pointer-events:none;}
+  .main-table.style-editing .style-cell .v,
+  .main-table.style-editing .style-cell .cell-text{pointer-events:none;}
   table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;background:#fff;}
   th,td{border-right:1px solid #c5cdd6;border-bottom:1px solid #c5cdd6;
         text-align:center;height:44px;padding:0;position:relative;}
@@ -93,7 +101,8 @@
   tr.row-white td{background:#fff;}
   tr.row-src td{background:#203864;color:#fff;font-weight:600;}
   tr td.dg{background:#595959;color:#fff;font-weight:600;}
-  th.black,td.black{background:#000 !important;}
+  .main-table tr.row-hd th.black,
+  .main-table tr.row-src td.black{background:#000;}
   th.center,td.center{text-align:center;vertical-align:middle;}
   .v{border-radius:0;outline:none;cursor:text;transition:background .12s,box-shadow .12s;}
   .v.computed{cursor:default;font-weight:600;color:#111827;}
@@ -113,6 +122,17 @@
   tr.row-src .v[contenteditable]:focus{background:rgba(255,255,255,.22);box-shadow:0 0 0 2px #fff;}
   tr.row-white .v[contenteditable]:hover{background:rgba(59,130,246,.10);box-shadow:0 0 0 1px #93c5fd inset;}
   tr.row-white .v[contenteditable]:focus{background:#fff;box-shadow:0 0 0 2px #3b82f6;}
+  /* 已设样式：内层文字继承格子文字色，编辑态用半透明白覆盖层保证可读 */
+  .main-table .style-on .v,
+  .main-table .style-on .cell-text{color:inherit;}
+  .main-table .style-on .v[contenteditable]:hover{background:rgba(255,255,255,.14);
+          box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
+  .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
+          box-shadow:0 0 0 2px #3b82f6;}
+  /* 第10行统计色用 class 表达，用户自设底色（内联样式）可以覆盖 */
+  .main-table td.count-cell.status-low{background:#E6E6E6;}
+  .main-table td.count-cell.status-ok{background:#CAF2C2;}
+  .main-table td.count-cell.status-high{background:#FFD1CA;}
   td.data-cell{position:relative;padding:0;}
   td.popup-open{background:#eef2ff !important;box-shadow:inset 0 0 0 2px #3b82f6;}
   td.popup-open .cell-text{color:#1d4ed8;}
@@ -161,30 +181,19 @@
   <div class="ops">
     <button class="btn primary" id="btn-reset-part">清空</button>
     <button class="btn primary" id="btn-reset-all">重置</button>
-    <button class="btn primary" id="btn-color-edit">颜色选择</button>
+    <button class="btn primary" id="btn-style-edit">样式选择</button>
     <button class="btn primary" id="btn-fill-edit">字段填充</button>
   </div>
-  <div class="color-bar" id="color-bar">
-    <span class="swatch-label">底色：</span>
-    <button class="swatch selected" type="button" data-color="#D9E8F8" title="浅蓝"
-            style="background:#D9E8F8"></button>
-    <button class="swatch" type="button" data-color="#E6E6E6" title="浅灰"
-            style="background:#E6E6E6"></button>
-    <button class="swatch" type="button" data-color="#E8E1F8" title="浅紫"
-            style="background:#E8E1F8"></button>
-    <button class="swatch" type="button" data-color="#DDF0CF" title="浅绿"
-            style="background:#DDF0CF"></button>
-    <button class="swatch" type="button" data-color="#FFF1BF" title="浅黄"
-            style="background:#FFF1BF"></button>
-    <label class="swatch custom" title="自定义颜色">
-      <input type="color" id="color-custom" value="#D9E8F8">
-    </label>
-    <button class="swatch clear" type="button" id="color-eraser" title="清空该格底色"></button>
-    <button class="btn" type="button" id="color-clear-all">清空全部</button>
-    <button class="btn primary" type="button" id="color-confirm">确认</button>
-    <button class="btn" type="button" id="color-cancel">取消</button>
+  <div class="style-bar" id="style-bar">
+    <span class="swatch-label">样式：</span>
+    <span id="style-presets" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+    <button class="swatch clear" type="button" id="style-eraser" title="清空该格样式"></button>
+    <button class="btn" type="button" id="style-add-preset">新增预设</button>
+    <button class="btn" type="button" id="style-clear-all">清空全部</button>
+    <button class="btn primary" type="button" id="style-confirm">确认</button>
+    <button class="btn" type="button" id="style-cancel">取消</button>
   </div>
-  <div class="color-bar" id="fill-bar">
+  <div class="style-bar" id="fill-bar">
     <span class="swatch-label">字段：</span>
     <span id="fill-chips" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     <button class="btn primary" type="button" id="fill-confirm">确认</button>
@@ -210,7 +219,7 @@
         <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
-        <li><b>颜色选择</b>：可选浅蓝、浅灰、浅紫、浅绿、浅黄或自定义颜色，<b>点格子涂色，再点一次取消</b>；选「清空」后点击同样恢复默认底色。确认后随当前方案保存；第 7 行与第 <span data-desc="countRow"></span> 行不参与，「清空/重置」按钮不会清除已设底色</li>
+        <li><b>样式选择</b>：预设有黑底白字、深灰底白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增预设」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式。确认后随当前方案保存；第一行与第八行的第 2～9 格不可设置，「清空/重置」按钮不会清除已设样式</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
         <li>多方案之间数据相互独立，可随时切换、新增、改名、删除</li>
       </ul>
@@ -227,6 +236,20 @@
     </div>
   </div>
 </div>
+<div class="confirm-mask" id="preset-mask" hidden>
+  <div class="confirm-dialog" role="dialog" aria-modal="true">
+    <div class="confirm-title">新增预设</div>
+    <div class="preset-grid">
+      <label class="preset-field">文字颜色 <input type="color" id="preset-fg" value="#FFFFFF"></label>
+      <label class="preset-field">背景颜色 <input type="color" id="preset-bg" value="#000000"></label>
+    </div>
+    <div class="preset-preview" id="preset-preview">示例文字 Aa</div>
+    <div class="confirm-actions">
+      <button class="btn" type="button" id="preset-cancel">取消</button>
+      <button class="btn primary" type="button" id="preset-ok">添加</button>
+    </div>
+  </div>
+</div>
 <div id="cell-popup" class="cell-popup"></div>
 <div id="scheme-popup" class="scheme-popup"></div>
 <script>
@@ -236,16 +259,30 @@
     COLS: 9,
     ROWS: { header: 1, data: [2, 3, 4, 5, 6], gray: 7, source: 8, number: 9, count: 10 }
   };
-  // 可涂底色的行：数据行 + 第9行（排除表头/第7行灰底/总计深色行/第10行自动色）
-  var PAINT_ROWS = CFG.ROWS.data.concat([CFG.ROWS.number]);
   // 第7行自第2列起的分段宽度：2～5、6～9
   var GRAY_SPANS = [4, 4];
-  var SWATCH_DEFAULT = '#D9E8F8';
-  function isPaintable(r, c){
-    return c >= 2 && c <= CFG.COLS && PAINT_ROWS.indexOf(r) !== -1;
+  // 可设样式的范围：整张表，仅排除第一行第2～9格、第八行第2～9格
+  function isStyleable(r, c){
+    if(c < 1 || c > CFG.COLS) return false;
+    if(r < 1 || r > CFG.ROWS.count) return false;
+    if(r === CFG.ROWS.header && c >= 2) return false;
+    if(r === CFG.ROWS.source && c >= 2) return false;
+    return true;
   }
-  var SCHEME_KEY = 'fangan-data-v4';
-  var OLD_KEY = 'fangan-data-v3';
+  var SCHEME_KEY = 'fangan-data-v5';
+  var LEGACY_SCHEME_KEY = 'fangan-data-v4';
+  var LEGACY_DATA_KEY = 'fangan-data-v3';
+  var PRESET_KEY = 'fangan-style-presets-v1';
+  // 预设样式：文字色与底色同时设置
+  var BUILTIN_STYLES = [
+    {name: '黑底白字',   bg: '#000000', fg: '#FFFFFF'},
+    {name: '深灰底白字', bg: '#595959', fg: '#FFFFFF'},
+    {name: '红底白字',   bg: '#BD1B1B', fg: '#FFFFFF'},
+    {name: '浅灰底黑字', bg: '#E6E6E6', fg: '#000000'},
+    {name: '浅蓝底黑字', bg: '#D9E8F8', fg: '#000000'},
+    {name: '浅黄底黑字', bg: '#FFF1BF', fg: '#000000'},
+    {name: '浅橙底黑字', bg: '#FFE0B2', fg: '#000000'}
+  ];
 
   // ===== 默认值（唯一来源） =====
   var DEFAULTS = {};
@@ -263,7 +300,7 @@
   }
 
   var grid = {};
-  var colorEdit = { active: false, brush: SWATCH_DEFAULT, working: {} };
+  var styleEdit = { active: false, brush: {bg: '#D9E8F8', fg: '#000000'}, working: {} };
   var fillEdit = { active: false, field: null, snapshot: {} };
 
   // ===== DOM 辅助 =====
@@ -290,11 +327,11 @@
     sp.dataset.ph = ph;
     return sp;
   }
-  // 可涂格标记：用 data-paint-rc，避免混入 [data-rc] 的 90 格校验
-  function markPaintable(td, r, c){
-    if(!isPaintable(r, c)) return;
-    td.classList.add('paint-cell');
-    td.dataset.paintRc = r + ',' + c;
+  // 可设样式格标记：用 data-style-rc，避免混入 [data-rc] 的 90 格校验
+  function markStyleable(el, r, c){
+    if(!isStyleable(r, c)) return;
+    el.classList.add('style-cell');
+    el.dataset.styleRc = r + ',' + c;
   }
 
   // ===== 生成表格 =====
@@ -307,6 +344,7 @@
     var headRow = mk('tr', 'row-hd');
     for (c = 1; c <= CFG.COLS; c++){
       var th = mk('th', c === 1 ? 'center black' : 'center');
+      markStyleable(th, CFG.ROWS.header, c);
       if(c === 1) th.appendChild(editableSpan('v', '1,1', DEFAULTS['1,1']));
       else th.appendChild(placeholderSpan('v', '1,' + c, '名称' + (c - 1)));
       headRow.appendChild(th);
@@ -317,10 +355,11 @@
       var tr = mk('tr', 'row-white');
       var td1 = mk('td', 'dg center');
       td1.appendChild(editableSpan('v', r + ',1', DEFAULTS[r + ',1']));
+      markStyleable(td1, r, 1);
       tr.appendChild(td1);
       for (var cc = 2; cc <= CFG.COLS; cc++){
         var cell = mk('td', 'data-cell');
-        markPaintable(cell, r, cc);
+        markStyleable(cell, r, cc);
         var text = mk('span', 'cell-text');
         text.dataset.cur = r + ',' + cc;
         cell.appendChild(text);
@@ -337,12 +376,14 @@
     var rowG = mk('tr', '');
     var g1 = mk('td', 'dg center');
     g1.appendChild(editableSpan('v', g + ',1', DEFAULTS[g + ',1']));
+    markStyleable(g1, g, 1);
     rowG.appendChild(g1);
     var spanCol = 2;
     GRAY_SPANS.forEach(function(width){
       var gtd = mk('td', 'center e6');
       gtd.colSpan = width;
       gtd.appendChild(editableSpan('v', g + ',' + spanCol, ''));
+      markStyleable(gtd, g, spanCol);
       rowG.appendChild(gtd);
       spanCol += width;
     });
@@ -352,6 +393,7 @@
     var rowS = mk('tr', 'row-src');
     var s1 = mk('td', 'center black');
     s1.appendChild(editableSpan('v', s + ',1', DEFAULTS[s + ',1']));
+    markStyleable(s1, s, 1);
     rowS.appendChild(s1);
     for (c = 2; c <= CFG.COLS; c++){
       td = mk('td', 'center');
@@ -364,10 +406,11 @@
     var rowN = mk('tr', 'row-white');
     var n1 = mk('td', 'dg center');
     n1.appendChild(plainSpan('v computed', n + ',1'));
+    markStyleable(n1, n, 1);
     rowN.appendChild(n1);
     for (c = 2; c <= CFG.COLS; c++){
       td = mk('td', 'center');
-      markPaintable(td, n, c);
+      markStyleable(td, n, c);
       td.appendChild(editableSpan('v num', n + ',' + c, ''));
       rowN.appendChild(td);
     }
@@ -377,9 +420,11 @@
     var rowK = mk('tr', 'row-white');
     var k1 = mk('td', 'dg center');
     k1.appendChild(plainSpan('v computed', k + ',1'));
+    markStyleable(k1, k, 1);
     rowK.appendChild(k1);
     for (c = 2; c <= CFG.COLS; c++){
-      td = mk('td', 'center');
+      td = mk('td', 'center count-cell');
+      markStyleable(td, k, c);
       td.appendChild(plainSpan('v computed', k + ',' + c));
       rowK.appendChild(td);
     }
@@ -526,10 +571,10 @@
       var el = grid[cntRow + ',' + c];
       var tdEl = el ? el.parentElement : null;
       if(tdEl){
-        var bg = '#E6E6E6';
-        if(target !== null && cnt === target) bg = '#CAF2C2';
-        else if(target !== null && cnt > target) bg = '#FFD1CA';
-        tdEl.style.background = bg;
+        tdEl.classList.remove('status-low', 'status-ok', 'status-high');
+        if(target !== null && cnt === target) tdEl.classList.add('status-ok');
+        else if(target !== null && cnt > target) tdEl.classList.add('status-high');
+        else tdEl.classList.add('status-low');
       }
     }
     var sum9 = 0;
@@ -543,122 +588,199 @@
     setDisplay(cntRow + ',1', sum10);
   }
 
-  // ===== 颜色选择 =====
-  var colorBar = document.getElementById('color-bar');
-  var colorBtn = document.getElementById('btn-color-edit');
-  var colorCustom = document.getElementById('color-custom');
+  // ===== 样式选择 =====
+  var styleBar = document.getElementById('style-bar');
+  var styleBtn = document.getElementById('btn-style-edit');
+  var stylePresetsEl = document.getElementById('style-presets');
+  var customPresets = loadCustomPresets();
 
-  function paintCells(){
-    return document.querySelectorAll('.main-table td.paint-cell');
+  function normHex(v){
+    v = String(v == null ? '' : v).trim();
+    return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : '';
   }
-  function cloneColors(src){
-    var out = {};
-    if(src) Object.keys(src).forEach(function(k){ out[k] = src[k]; });
+  function makeStyle(bg, fg){
+    return { bg: normHex(bg), fg: normHex(fg) };
+  }
+  function sameStyle(a, b){
+    if(!a || !b) return false;
+    return normHex(a.bg) === normHex(b.bg) && normHex(a.fg) === normHex(b.fg);
+  }
+  function loadCustomPresets(){
+    var out = [];
+    try{
+      var arr = JSON.parse(localStorage.getItem(PRESET_KEY));
+      if(Array.isArray(arr)){
+        arr.forEach(function(it){
+          var st = makeStyle(it && it.bg, it && it.fg);
+          if(!st.bg || !st.fg) return;
+          out.push({ name: String((it && it.name) || '自定义'), bg: st.bg, fg: st.fg });
+        });
+      }
+    }catch(e){}
     return out;
   }
-  function applyColors(colors){
-    colors = colors || {};
-    paintCells().forEach(function(td){
-      var bg = colors[td.dataset.paintRc];
-      td.style.backgroundColor = bg || '';
-    });
+  function saveCustomPresets(){
+    try{ localStorage.setItem(PRESET_KEY, JSON.stringify(customPresets)); }catch(e){}
   }
-  function presetColors(){
-    return Array.prototype.map.call(colorBar.querySelectorAll('.swatch[data-color]'), function(sw){
-      return String(sw.dataset.color).toUpperCase();
+  function allPresets(){ return BUILTIN_STYLES.concat(customPresets); }
+  function styleCells(){ return document.querySelectorAll('.main-table .style-cell'); }
+  function cloneStyles(src){
+    var out = {};
+    if(src) Object.keys(src).forEach(function(k){
+      var st = makeStyle(src[k] && src[k].bg, src[k] && src[k].fg);
+      if(st.bg || st.fg) out[k] = st;
     });
+    return out;
   }
-  function refreshSwatches(){
-    var presets = presetColors();
-    colorBar.querySelectorAll('.swatch[data-color]').forEach(function(sw){
-      sw.classList.toggle('selected', colorEdit.brush === String(sw.dataset.color).toUpperCase());
-    });
-    var eraser = document.getElementById('color-eraser');
-    if(eraser) eraser.classList.toggle('selected', colorEdit.brush === '');
-    var customSw = colorBar.querySelector('.swatch.custom');
-    var isPreset = colorEdit.brush !== '' && presets.indexOf(colorEdit.brush) !== -1;
-    if(customSw) customSw.classList.toggle('selected', colorEdit.brush !== '' && !isPreset);
-  }
-  function setBrush(color){
-    colorEdit.brush = color ? String(color).toUpperCase() : '';
-    if(colorEdit.brush && colorCustom){
-      colorCustom.value = colorEdit.brush;
-      var customSw = colorBar.querySelector('.swatch.custom');
-      if(customSw){
-        if(presetColors().indexOf(colorEdit.brush) !== -1) customSw.style.background = '';
-        else customSw.style.background = colorEdit.brush;
+  function applyStyles(styles){
+    styles = styles || {};
+    styleCells().forEach(function(cell){
+      var st = styles[cell.dataset.styleRc];
+      st = st ? makeStyle(st.bg, st.fg) : null;
+      if(st && (st.bg || st.fg)){
+        cell.classList.add('style-on');
+        cell.style.backgroundColor = st.bg || '';
+        cell.style.color = st.fg || '';
+      } else {
+        cell.classList.remove('style-on');
+        cell.style.backgroundColor = '';
+        cell.style.color = '';
       }
-    }
-    refreshSwatches();
+    });
   }
-  function paintCell(td){
-    var rc = td.dataset.paintRc;
+  function renderPresetChips(){
+    stylePresetsEl.innerHTML = '';
+    allPresets().forEach(function(p, i){
+      var chip = mk('button', 'style-chip');
+      chip.type = 'button';
+      chip.dataset.idx = String(i);
+      chip.title = p.name + '（文字 ' + p.fg + ' / 底色 ' + p.bg + '）';
+      chip.textContent = p.name;
+      chip.style.backgroundColor = p.bg;
+      chip.style.color = p.fg;
+      if(sameStyle(styleEdit.brush, p)) chip.classList.add('selected');
+      stylePresetsEl.appendChild(chip);
+    });
+    var eraser = document.getElementById('style-eraser');
+    if(eraser) eraser.classList.toggle('selected', !styleEdit.brush);
+  }
+  function setBrush(style){
+    styleEdit.brush = style ? makeStyle(style.bg, style.fg) : null;
+    renderPresetChips();
+  }
+  function applyStyleToCell(cell){
+    var rc = cell.dataset.styleRc;
     if(!rc) return;
-    if(!colorEdit.brush || colorEdit.working[rc] === colorEdit.brush){
-      delete colorEdit.working[rc];
-      td.style.backgroundColor = '';
+    var brush = styleEdit.brush;
+    if(!brush || sameStyle(styleEdit.working[rc], brush)){
+      delete styleEdit.working[rc];
     } else {
-      colorEdit.working[rc] = colorEdit.brush;
-      td.style.backgroundColor = colorEdit.brush;
+      styleEdit.working[rc] = makeStyle(brush.bg, brush.fg);
     }
+    applyStyles(styleEdit.working);
   }
-  function enterColorEdit(){
+  function enterStyleEdit(){
     disarmConfirms();
     if(fillEdit.active) exitFillEdit(true);
     var s = current();
-    colorEdit.working = cloneColors(s ? s.colors : null);
-    colorEdit.active = true;
+    styleEdit.working = cloneStyles(s ? s.styles : null);
+    styleEdit.active = true;
     closePopup();
-    colorBar.classList.add('open');
-    mainTable.classList.add('color-editing');
-    colorBtn.textContent = '颜色选择中';
-    colorBtn.classList.remove('primary');
-    colorBtn.classList.add('edit-armed');
-    setBrush(colorEdit.brush || SWATCH_DEFAULT);
-    applyColors(colorEdit.working);
+    styleBar.classList.add('open');
+    mainTable.classList.add('style-editing');
+    styleBtn.textContent = '样式选择中';
+    styleBtn.classList.remove('primary');
+    styleBtn.classList.add('edit-armed');
+    renderPresetChips();
+    applyStyles(styleEdit.working);
   }
-  function exitColorEdit(commit){
-    if(!colorEdit.active) return;
-    colorEdit.active = false;
-    colorBar.classList.remove('open');
-    mainTable.classList.remove('color-editing');
-    colorBtn.textContent = '颜色选择';
-    colorBtn.classList.remove('edit-armed');
-    colorBtn.classList.add('primary');
+  function exitStyleEdit(commit){
+    if(!styleEdit.active) return;
+    styleEdit.active = false;
+    styleBar.classList.remove('open');
+    mainTable.classList.remove('style-editing');
+    styleBtn.textContent = '样式选择';
+    styleBtn.classList.remove('edit-armed');
+    styleBtn.classList.add('primary');
     var s = current();
     if(s && commit){
       var clean = {};
-      Object.keys(colorEdit.working).forEach(function(rc){
-        if(colorEdit.working[rc]) clean[rc] = colorEdit.working[rc];
+      Object.keys(styleEdit.working).forEach(function(rc){
+        var st = makeStyle(styleEdit.working[rc].bg, styleEdit.working[rc].fg);
+        if(st.bg || st.fg) clean[rc] = st;
       });
-      s.colors = clean;
+      s.styles = clean;
       saveStore();
     }
-    applyColors(s ? s.colors : null);
+    applyStyles(s ? s.styles : null);
   }
-  function clearAllColors(){
-    colorEdit.working = {};
-    applyColors({});
+  function clearAllStyles(){
+    styleEdit.working = {};
+    applyStyles({});
   }
 
-  colorBtn.addEventListener('click', function(){
-    if(colorEdit.active) exitColorEdit(true);
-    else enterColorEdit();
-  });
-  colorBar.addEventListener('click', function(e){
-    var sw = e.target.closest ? e.target.closest('.swatch[data-color]') : null;
-    if(sw){ setBrush(sw.dataset.color); return; }
-    if(e.target.closest && e.target.closest('#color-eraser')){ setBrush(''); return; }
-    if(e.target.closest && e.target.closest('#color-clear-all')){ clearAllColors(); return; }
-    if(e.target.closest && e.target.closest('#color-confirm')){ exitColorEdit(true); return; }
-    if(e.target.closest && e.target.closest('#color-cancel')){ exitColorEdit(false); return; }
-  });
-  if(colorCustom){
-    colorCustom.addEventListener('input', function(){ setBrush(colorCustom.value); });
-    colorCustom.addEventListener('change', function(){ setBrush(colorCustom.value); });
+  // 新增预设弹窗
+  var presetMask = document.getElementById('preset-mask');
+  var presetFg = document.getElementById('preset-fg');
+  var presetBg = document.getElementById('preset-bg');
+  var presetPreview = document.getElementById('preset-preview');
+  function updatePresetPreview(){
+    if(!presetPreview) return;
+    presetPreview.style.backgroundColor = presetBg.value;
+    presetPreview.style.color = presetFg.value;
   }
+  function openPresetDialog(){
+    var b = styleEdit.brush || { bg: '#FFFFFF', fg: '#000000' };
+    presetFg.value = normHex(b.fg) || '#000000';
+    presetBg.value = normHex(b.bg) || '#FFFFFF';
+    updatePresetPreview();
+    presetMask.hidden = false;
+    presetFg.focus();
+  }
+  function closePresetDialog(){ presetMask.hidden = true; }
+  function addPresetFromDialog(){
+    var st = makeStyle(presetBg.value, presetFg.value);
+    if(!st.bg || !st.fg) return;
+    var existing = allPresets().filter(function(p){ return sameStyle(st, p); })[0];
+    if(!existing){
+      var n = customPresets.length + 1, name = '自定义' + n;
+      var names = customPresets.map(function(p){ return p.name; });
+      while(names.indexOf(name) !== -1){ n++; name = '自定义' + n; }
+      customPresets.push({ name: name, bg: st.bg, fg: st.fg });
+      saveCustomPresets();
+    }
+    closePresetDialog();
+    setBrush(existing || st);
+  }
+
+  styleBtn.addEventListener('click', function(){
+    if(styleEdit.active) exitStyleEdit(true);
+    else enterStyleEdit();
+  });
+  styleBar.addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('.style-chip') : null;
+    if(chip){
+      var p = allPresets()[Number(chip.dataset.idx)];
+      if(p) setBrush(p);
+      return;
+    }
+    if(e.target.closest && e.target.closest('#style-eraser')){ setBrush(null); return; }
+    if(e.target.closest && e.target.closest('#style-add-preset')){ openPresetDialog(); return; }
+    if(e.target.closest && e.target.closest('#style-clear-all')){ clearAllStyles(); return; }
+    if(e.target.closest && e.target.closest('#style-confirm')){ exitStyleEdit(true); return; }
+    if(e.target.closest && e.target.closest('#style-cancel')){ exitStyleEdit(false); return; }
+  });
+  if(presetFg) presetFg.addEventListener('input', updatePresetPreview);
+  if(presetBg) presetBg.addEventListener('input', updatePresetPreview);
+  document.getElementById('preset-cancel').addEventListener('click', closePresetDialog);
+  document.getElementById('preset-ok').addEventListener('click', addPresetFromDialog);
+  presetMask.addEventListener('click', function(e){
+    if(e.target === presetMask) closePresetDialog();
+  });
   document.addEventListener('keydown', function(e){
-    if(e.key === 'Escape' && colorEdit.active) exitColorEdit(false);
+    if(e.key !== 'Escape') return;
+    if(!presetMask.hidden){ closePresetDialog(); return; }
+    if(styleEdit.active) exitStyleEdit(false);
   });
 
   // ===== 字段填充 =====
@@ -706,7 +828,7 @@
   }
   function enterFillEdit(){
     disarmConfirms();
-    if(colorEdit.active) exitColorEdit(true);
+    if(styleEdit.active) exitStyleEdit(true);
     fillEdit.snapshot = {};
     document.querySelectorAll('.main-table td.data-cell').forEach(function(td){
       var sel = td.querySelector('select.cell-select');
@@ -791,7 +913,7 @@
   function switchScheme(id){
     disarmConfirms();
     if(fillEdit.active) exitFillEdit(false);
-    if(colorEdit.active) exitColorEdit(false);
+    if(styleEdit.active) exitStyleEdit(false);
     saveCurrent();
     currentId = id;
     var s = current();
@@ -801,7 +923,7 @@
     initPrev();
     rebuildOptions();
     compute();
-    applyColors(s ? s.colors : null);
+    applyStyles(s ? s.styles : null);
     refreshSchemeBar();
     saveStore();
   }
@@ -845,7 +967,7 @@
     var names = schemes.map(function(s){ return s.name; });
     while(names.indexOf(name) !== -1){ n++; name = '方案' + n; }
     var id = 's' + Date.now();
-    schemes.push({id: id, name: name, data: defaultData(), note: '', colors: {}});
+    schemes.push({id: id, name: name, data: defaultData(), note: '', styles: {}});
     switchScheme(id);
   });
 
@@ -964,9 +1086,9 @@
       if(fillTd) fillCell(fillTd);
       return;
     }
-    if(colorEdit.active){
-      var paintTd = e.target.closest ? e.target.closest('td.paint-cell') : null;
-      if(paintTd) paintCell(paintTd);
+    if(styleEdit.active){
+      var styleCell = e.target.closest ? e.target.closest('.style-cell') : null;
+      if(styleCell) applyStyleToCell(styleCell);
       return;
     }
     var td = e.target.closest ? e.target.closest('td.data-cell') : null;
@@ -994,13 +1116,13 @@
     delBtn.dataset.confirming = ''; delBtn.textContent = delBtn.dataset.orig;
     disarmConfirms();
     if(fillEdit.active) exitFillEdit(false);
-    if(colorEdit.active) exitColorEdit(false);
+    if(styleEdit.active) exitStyleEdit(false);
     var idx = -1;
     for (var i = 0; i < schemes.length; i++) if(schemes[i].id === currentId) idx = i;
     if(idx === -1) return;
     schemes.splice(idx, 1);
     if(schemes.length === 0){
-      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', colors: {}});
+      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', styles: {}});
     }
     currentId = schemes[Math.max(0, idx - 1)].id;
     var s = current();
@@ -1010,7 +1132,7 @@
     initPrev();
     rebuildOptions();
     compute();
-    applyColors(s ? s.colors : null);
+    applyStyles(s ? s.styles : null);
     refreshSchemeBar();
     saveStore();
   });
@@ -1117,16 +1239,20 @@
     });
     return out;
   }
-  function normalizeImportedColors(c){
+  function normalizeStylesObj(src){
     var out = {};
-    if(!c || typeof c !== 'object' || Array.isArray(c)) return out;
-    Object.keys(c).forEach(function(k){
+    if(!src || typeof src !== 'object' || Array.isArray(src)) return out;
+    Object.keys(src).forEach(function(k){
       var p = k.split(',');
       if(p.length !== 2) return;
-      var r = Number(p[0]), col = Number(p[1]);
-      if(!isPaintable(r, col)) return;
-      var v = String(c[k] == null ? '' : c[k]);
-      if(/^#[0-9a-fA-F]{6}$/.test(v)) out[r + ',' + col] = v.toUpperCase();
+      var r = Number(p[0]), c = Number(p[1]);
+      if(!isStyleable(r, c)) return;
+      var raw = src[k];
+      // 兼容旧数据：colors 里存的是纯底色字符串
+      var st = (typeof raw === 'string')
+        ? makeStyle(raw, '')
+        : makeStyle(raw && raw.bg, raw && raw.fg);
+      if(st.bg || st.fg) out[r + ',' + c] = st;
     });
     return out;
   }
@@ -1140,14 +1266,15 @@
   }
   function exportCurrentScheme(){
     if(fillEdit.active) exitFillEdit(true);
+    if(styleEdit.active) exitStyleEdit(true);
     var s = current();
     if(!s) return;
     saveCurrent();
     var payload = {
       app: 'fangan',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      scheme: { name: s.name, data: s.data || {}, note: s.note || '', colors: s.colors || {} }
+      scheme: { name: s.name, data: s.data || {}, note: s.note || '', styles: s.styles || {} }
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1174,7 +1301,7 @@
             name: uniqueSchemeName(item.name),
             data: normalizeImportedData(item.data),
             note: typeof item.note === 'string' ? item.note : '',
-            colors: normalizeImportedColors(item.colors)
+            styles: normalizeStylesObj(item.styles || item.colors)
           });
           if(!firstId) firstId = id;
         });
@@ -1226,25 +1353,47 @@
   // ===== 初始化 =====
   var store = loadStore();
   if(store && store.schemes && store.schemes.length){
-    schemes = store.schemes;
+    schemes = store.schemes.map(function(s){
+      s.styles = normalizeStylesObj(s.styles || s.colors);
+      delete s.colors;
+      s.data = (s.data && typeof s.data === 'object') ? s.data : defaultData();
+      return s;
+    });
     currentId = store.current;
     if(!current()) currentId = schemes[0].id;
   } else {
-    var migrated = null;
-    try{ migrated = JSON.parse(localStorage.getItem(OLD_KEY)); }catch(e){}
-    var sid = 's' + Date.now();
-    schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', colors: {}}];
-    currentId = sid;
+    var legacy = null;
+    try{ legacy = JSON.parse(localStorage.getItem(LEGACY_SCHEME_KEY)); }catch(e){}
+    if(legacy && Array.isArray(legacy.schemes) && legacy.schemes.length){
+      // v4 → v5：把纯底色 colors 迁移为 background + textColor 的 styles
+      schemes = legacy.schemes.map(function(s){
+        return {
+          id: s.id || ('s' + Date.now() + Math.floor(Math.random() * 100000)),
+          name: s.name || '方案',
+          data: (s.data && typeof s.data === 'object') ? s.data : defaultData(),
+          note: typeof s.note === 'string' ? s.note : '',
+          styles: normalizeStylesObj(s.colors)
+        };
+      });
+      currentId = legacy.current;
+      if(!current()) currentId = schemes[0].id;
+    } else {
+      var migrated = null;
+      try{ migrated = JSON.parse(localStorage.getItem(LEGACY_DATA_KEY)); }catch(e){}
+      var sid = 's' + Date.now();
+      schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', styles: {}}];
+      currentId = sid;
+    }
     saveStore();
   }
-  schemes.forEach(function(s){ s.colors = s.colors || {}; });
+  schemes.forEach(function(s){ s.styles = s.styles || {}; });
   applyData((current() || {data: defaultData()}).data);
   if(noteEl) noteEl.value = (current() || {note: ''}).note || '';
   autoSizeNote();
   initPrev();
   rebuildOptions();
   compute();
-  applyColors(current() ? current().colors : null);
+  applyStyles(current() ? current().styles : null);
   refreshSchemeBar();
 })();
 </script>
