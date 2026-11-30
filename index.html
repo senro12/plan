@@ -143,12 +143,13 @@
   td.e6 .v[contenteditable]:focus{background:transparent;box-shadow:inset 0 0 0 2px #3b82f6;}
   tr td.e6{background:#E6E6E6;}
   tr td.e6 .v{font-weight:600;}
-  .note-mod{margin-top:20px;}
+  .note-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:20px;}
+  .note-mod{flex:1 1 320px;min-width:0;}
   .mod-title{font-weight:600;font-size:14px;color:#1f2937;margin-bottom:8px;}
-  #note{width:100%;height:auto;min-height:64px;border:1px solid #cbd5e1;border-radius:8px;
+  #note,#alt{width:100%;height:auto;min-height:64px;border:1px solid #cbd5e1;border-radius:8px;
         padding:10px 12px;font:14px "PingFang SC","Microsoft YaHei",sans-serif;
         color:#1f2937;resize:none;overflow:hidden;outline:none;background:#fff;}
-  #note:focus{border-color:#3b82f6;}
+  #note:focus,#alt:focus{border-color:#3b82f6;}
   .desc-mod{margin-top:16px;}
   .desc-text{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px 12px 12px;
              font-size:13px;color:#4b5563;line-height:1.7;}
@@ -196,9 +197,15 @@
     <thead></thead>
     <tbody></tbody>
   </table>
-  <div class="note-mod">
-    <div class="mod-title">备注</div>
-    <textarea id="note" placeholder="在此输入备注…（随当前方案自动保存）"></textarea>
+  <div class="note-row">
+    <div class="note-mod">
+      <div class="mod-title">备注</div>
+      <textarea id="note" placeholder="在此输入备注…（随当前方案自动保存）"></textarea>
+    </div>
+    <div class="note-mod">
+      <div class="mod-title">备选</div>
+      <textarea id="alt" placeholder="在此输入备选…（随当前方案自动保存）"></textarea>
+    </div>
   </div>
   <div class="desc-mod">
     <div class="mod-title">说明</div>
@@ -448,13 +455,18 @@
   fillDesc();
 
   var noteEl = document.getElementById('note');
+  var altEl = document.getElementById('alt');
   var mainTable = document.querySelector('.main-table');
 
-  // 备注高度随内容自适应（+2 为上下边框）
-  function autoSizeNote(){
-    if(!noteEl) return;
-    noteEl.style.height = 'auto';
-    noteEl.style.height = (noteEl.scrollHeight + 2) + 'px';
+  // 备注/备选高度随内容自适应（+2 为上下边框）
+  function autoSizeEl(el){
+    if(!el) return;
+    el.style.height = 'auto';
+    el.style.height = (el.scrollHeight + 2) + 'px';
+  }
+  function autoSizeNotes(){
+    autoSizeEl(noteEl);
+    autoSizeEl(altEl);
   }
 
   // ===== 单元格读写 =====
@@ -863,6 +875,7 @@
     var s = current(); if(!s) return;
     s.data = collect();
     if(noteEl) s.note = noteEl.value;
+    if(altEl) s.alt = altEl.value;
     saveStore();
   }
   function refreshSchemeBar(){
@@ -879,7 +892,8 @@
     var s = current();
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
-    autoSizeNote();
+    if(altEl) altEl.value = s ? (s.alt || '') : '';
+    autoSizeNotes();
     compute();
     applyStyles(s ? s.styles : null);
     refreshSchemeBar();
@@ -908,7 +922,7 @@
     var names = schemes.map(function(s){ return s.name; });
     while(names.indexOf(name) !== -1){ n++; name = '方案' + n; }
     var id = 's' + Date.now();
-    schemes.push({id: id, name: name, data: defaultData(), note: '', styles: {}});
+    schemes.push({id: id, name: name, data: defaultData(), note: '', alt: '', styles: {}});
     switchScheme(id);
   });
 
@@ -1008,13 +1022,14 @@
     if(idx === -1) return;
     schemes.splice(idx, 1);
     if(schemes.length === 0){
-      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', styles: {}});
+      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', alt: '', styles: {}});
     }
     currentId = schemes[Math.max(0, idx - 1)].id;
     var s = current();
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
-    autoSizeNote();
+    if(altEl) altEl.value = s ? (s.alt || '') : '';
+    autoSizeNotes();
     compute();
     applyStyles(s ? s.styles : null);
     refreshSchemeBar();
@@ -1153,7 +1168,7 @@
       app: 'fangan',
       version: 2,
       exportedAt: new Date().toISOString(),
-      scheme: { name: s.name, data: s.data || {}, note: s.note || '', styles: s.styles || {} }
+      scheme: { name: s.name, data: s.data || {}, note: s.note || '', alt: s.alt || '', styles: s.styles || {} }
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1180,6 +1195,7 @@
             name: uniqueSchemeName(item.name),
             data: normalizeImportedData(item.data),
             note: typeof item.note === 'string' ? item.note : '',
+            alt: typeof item.alt === 'string' ? item.alt : '',
             styles: normalizeStylesObj(item.styles || item.colors)
           });
           if(!firstId) firstId = id;
@@ -1210,8 +1226,9 @@
   });
   bindConfirm(document.getElementById('btn-export'), '确认导出？', exportCurrentScheme);
 
-  if(noteEl) noteEl.addEventListener('input', function(){ saveCurrent(); autoSizeNote(); });
-  window.addEventListener('resize', autoSizeNote);
+  if(noteEl) noteEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
+  if(altEl) altEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
+  window.addEventListener('resize', autoSizeNotes);
 
   mainTable.addEventListener('input', function(e){
     compute();
@@ -1246,6 +1263,7 @@
           name: s.name || '方案',
           data: (s.data && typeof s.data === 'object') ? s.data : defaultData(),
           note: typeof s.note === 'string' ? s.note : '',
+          alt: typeof s.alt === 'string' ? s.alt : '',
           styles: normalizeStylesObj(s.colors)
         };
       });
@@ -1255,7 +1273,7 @@
       var migrated = null;
       try{ migrated = JSON.parse(localStorage.getItem(LEGACY_DATA_KEY)); }catch(e){}
       var sid = 's' + Date.now();
-      schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', styles: {}}];
+      schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', alt: '', styles: {}}];
       currentId = sid;
     }
     saveStore();
@@ -1263,7 +1281,8 @@
   schemes.forEach(function(s){ s.styles = s.styles || {}; });
   applyData((current() || {data: defaultData()}).data);
   if(noteEl) noteEl.value = (current() || {note: ''}).note || '';
-  autoSizeNote();
+  if(altEl) altEl.value = (current() || {alt: ''}).alt || '';
+  autoSizeNotes();
   compute();
   applyStyles(current() ? current().styles : null);
   refreshSchemeBar();
