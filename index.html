@@ -273,7 +273,7 @@
         <li><b>重置</b>＝清空第 <span data-desc="cols"></span> 列第 <span data-desc="allRows"></span> 行的文本与样式（第八行名称清空，显示灰色占位“--”）</li>
         <li>主表数据格（第 <span data-desc="cols"></span> 列第 <span data-desc="dataRows"></span> 行）<b>可直接点击输入/编辑文本</b>；按 Enter 换行，长文本自动折行，行高随内容增加</li>
         <li><b>第 <span data-desc="countRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>为可编辑格，不自动统计、不自动填色；<b>第 <span data-desc="numRow"></span>、<span data-desc="countRow"></span>、<span data-desc="tallyRow"></span> 行第 1 格</b>分别为对应行数字之和</li>
-        <li><b>第 <span data-desc="tallyRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>统计第八行对应文本在第 <span data-desc="dataRows"></span> 行第 2～<span data-desc="colMax"></span> 列中与「文本」或「【文本】」整格完全一致的出现次数（多行单元格不拆分，0 显示为空）；第 1 格为第 <span data-desc="tallyRow"></span> 行数字之和</li>
+        <li><b>第 <span data-desc="tallyRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>统计第八行对应文本在第 <span data-desc="dataRows"></span> 行第 2～<span data-desc="colMax"></span> 列中出现的次数：整格内容等于「文本」或「【文本】」，或多行单元格的第一行等于「文本」或「【文本】」（每个格子最多计 1 次，0 显示为空）；第 1 格为第 <span data-desc="tallyRow"></span> 行数字之和</li>
         <li>第一列深灰格文字可直接编辑；表格最小宽度 592px（第 1 列 48px、第 2～9 列每列 68px），屏幕更窄时表格下方出现横向滚动条，滚动时第一列固定不动</li>
         <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；点「清空全部」并确认后清空第 2～6 行第 2～9 列的内容；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
@@ -614,7 +614,7 @@
     }
     setDisplay(cntRow + ',1', sum10);
 
-    // 第11行：统计第八行文本（含【文本】）在数据区的整格精确匹配次数
+    // 第11行：统计第八行文本（含【文本】）在数据区的匹配次数；多行格按首行参与，每格最多计 1 次
     var srcRow = CFG.ROWS.source, tallyRow = CFG.ROWS.tally, sum11 = 0;
     for (var c3 = 2; c3 <= CFG.COLS; c3++){
       var label = rawText(srcRow, c3);
@@ -624,7 +624,8 @@
         CFG.ROWS.data.forEach(function(r){
           for (var cc = 2; cc <= CFG.COLS; cc++){
             var t = rawText(r, cc);
-            if(t !== '' && (t === label || t === wrapped)) cnt++;
+            var first = t.split('\n')[0].trim();
+            if(t !== '' && (t === label || t === wrapped || first === label || first === wrapped)) cnt++;
           }
         });
       }
