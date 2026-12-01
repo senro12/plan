@@ -175,12 +175,13 @@
   tr td.e6{background:#E6E6E6;}
   tr td.e6 .v{font-weight:600;}
   .note-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:20px;}
+  .note-row.legend-row{margin-top:16px;}
   .note-mod{flex:1 1 320px;min-width:0;}
   .mod-title{font-weight:600;font-size:14px;color:#1f2937;margin-bottom:8px;}
-  #note,#alt{width:100%;height:auto;min-height:64px;border:1px solid #cbd5e1;border-radius:8px;
+  #note,#alt,#legend{width:100%;height:auto;min-height:64px;border:1px solid #cbd5e1;border-radius:8px;
         padding:10px 12px;font:14px "PingFang SC","Microsoft YaHei",sans-serif;
         color:#1f2937;resize:none;overflow:hidden;outline:none;background:#fff;}
-  #note:focus,#alt:focus{border-color:#3b82f6;}
+  #note:focus,#alt:focus,#legend:focus{border-color:#3b82f6;}
   .desc-mod{margin-top:16px;}
   .desc-text{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px 12px 12px;
              font-size:13px;color:#4b5563;line-height:1.7;}
@@ -255,6 +256,12 @@
     <div class="note-mod">
       <div class="mod-title">备选</div>
       <textarea id="alt" placeholder="在此输入备选…（随当前方案自动保存）"></textarea>
+    </div>
+  </div>
+  <div class="note-row legend-row">
+    <div class="note-mod">
+      <div class="mod-title">图例</div>
+      <textarea id="legend" placeholder="在此输入图例…（随当前方案自动保存）"></textarea>
     </div>
   </div>
   <div class="desc-mod">
@@ -517,9 +524,10 @@
 
   var noteEl = document.getElementById('note');
   var altEl = document.getElementById('alt');
+  var legendEl = document.getElementById('legend');
   var mainTable = document.querySelector('.main-table');
 
-  // 备注/备选高度随内容自适应（+2 为上下边框）
+  // 备注/备选/图例高度随内容自适应（+2 为上下边框）
   function autoSizeEl(el){
     if(!el) return;
     el.style.height = 'auto';
@@ -528,6 +536,7 @@
   function autoSizeNotes(){
     autoSizeEl(noteEl);
     autoSizeEl(altEl);
+    autoSizeEl(legendEl);
   }
 
   // ===== 单元格读写 =====
@@ -933,6 +942,7 @@
     s.data = collect();
     if(noteEl) s.note = noteEl.value;
     if(altEl) s.alt = altEl.value;
+    if(legendEl) s.legend = legendEl.value;
     saveStore();
   }
   function refreshSchemeBar(){
@@ -950,6 +960,7 @@
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
     if(altEl) altEl.value = s ? (s.alt || '') : '';
+    if(legendEl) legendEl.value = s ? (s.legend || '') : '';
     autoSizeNotes();
     compute();
     applyStyles(s ? s.styles : null);
@@ -979,7 +990,7 @@
     var names = schemes.map(function(s){ return s.name; });
     while(names.indexOf(name) !== -1){ n++; name = '方案' + n; }
     var id = 's' + Date.now();
-    schemes.push({id: id, name: name, data: defaultData(), note: '', alt: '', styles: {}});
+    schemes.push({id: id, name: name, data: defaultData(), note: '', alt: '', legend: '', styles: {}});
     switchScheme(id);
   });
 
@@ -1197,13 +1208,14 @@
     if(idx === -1) return;
     schemes.splice(idx, 1);
     if(schemes.length === 0){
-      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', alt: '', styles: {}});
+      schemes.push({id: 's' + Date.now(), name: '方案1', data: defaultData(), note: '', alt: '', legend: '', styles: {}});
     }
     currentId = schemes[Math.max(0, idx - 1)].id;
     var s = current();
     applyData(s ? s.data : defaultData());
     if(noteEl) noteEl.value = s ? (s.note || '') : '';
     if(altEl) altEl.value = s ? (s.alt || '') : '';
+    if(legendEl) legendEl.value = s ? (s.legend || '') : '';
     autoSizeNotes();
     compute();
     applyStyles(s ? s.styles : null);
@@ -1343,7 +1355,7 @@
       app: 'fangan',
       version: 2,
       exportedAt: new Date().toISOString(),
-      scheme: { name: s.name, data: s.data || {}, note: s.note || '', alt: s.alt || '', styles: s.styles || {} }
+      scheme: { name: s.name, data: s.data || {}, note: s.note || '', alt: s.alt || '', legend: s.legend || '', styles: s.styles || {} }
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     var url = URL.createObjectURL(blob);
@@ -1371,6 +1383,7 @@
             data: normalizeImportedData(item.data),
             note: typeof item.note === 'string' ? item.note : '',
             alt: typeof item.alt === 'string' ? item.alt : '',
+            legend: typeof item.legend === 'string' ? item.legend : '',
             styles: normalizeStylesObj(item.styles || item.colors)
           });
           if(!firstId) firstId = id;
@@ -1403,6 +1416,7 @@
 
   if(noteEl) noteEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
   if(altEl) altEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
+  if(legendEl) legendEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
   window.addEventListener('resize', autoSizeNotes);
 
   mainTable.addEventListener('input', function(e){
@@ -1471,6 +1485,7 @@
           data: (s.data && typeof s.data === 'object') ? s.data : defaultData(),
           note: typeof s.note === 'string' ? s.note : '',
           alt: typeof s.alt === 'string' ? s.alt : '',
+          legend: typeof s.legend === 'string' ? s.legend : '',
           styles: normalizeStylesObj(s.colors)
         };
       });
@@ -1480,7 +1495,7 @@
       var migrated = null;
       try{ migrated = JSON.parse(localStorage.getItem(LEGACY_DATA_KEY)); }catch(e){}
       var sid = 's' + Date.now();
-      schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', alt: '', styles: {}}];
+      schemes = [{id: sid, name: '方案1', data: (migrated && typeof migrated === 'object') ? migrated : defaultData(), note: '', alt: '', legend: '', styles: {}}];
       currentId = sid;
     }
     saveStore();
@@ -1489,6 +1504,7 @@
   applyData((current() || {data: defaultData()}).data);
   if(noteEl) noteEl.value = (current() || {note: ''}).note || '';
   if(altEl) altEl.value = (current() || {alt: ''}).alt || '';
+  if(legendEl) legendEl.value = (current() || {legend: ''}).legend || '';
   autoSizeNotes();
   compute();
   applyStyles(current() ? current().styles : null);
