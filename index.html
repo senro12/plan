@@ -123,28 +123,33 @@
   td.dg .v, tr.row-hd .v, tr.row-src .v{color:#fff;}
   .v[data-ph]:empty::before{content:attr(data-ph);opacity:.4;pointer-events:none;}
   .v[data-ph]:focus::before{content:none;}
-  td.dg .v[contenteditable]:hover{background:rgba(59,130,246,.12) !important;box-shadow:0 0 0 1px #93c5fd inset;}
-  td.dg .v[contenteditable]:focus{background:rgba(59,130,246,.22) !important;box-shadow:0 0 0 2px #3b82f6;}
-  tr.row-hd .v[contenteditable]:hover{background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
-  tr.row-hd .v[contenteditable]:focus{background:rgba(255,255,255,.22);box-shadow:0 0 0 2px #fff;}
-  tr.row-src .v[contenteditable]:hover{background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
-  tr.row-src .v[contenteditable]:focus{background:rgba(255,255,255,.22);box-shadow:0 0 0 2px #fff;}
-  tr.row-white .v[contenteditable]:hover{background:rgba(59,130,246,.10);box-shadow:0 0 0 1px #93c5fd inset;}
-  tr.row-white .v[contenteditable]:focus{background:#fff;box-shadow:0 0 0 2px #3b82f6;}
+  td.dg .v[contenteditable]:hover:not(:focus){background:rgba(59,130,246,.12) !important;box-shadow:0 0 0 1px #93c5fd inset;}
+  td.dg .v[contenteditable]:focus{background:rgba(59,130,246,.22) !important;}
+  tr.row-hd .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
+  tr.row-hd .v[contenteditable]:focus{background:rgba(255,255,255,.22);}
+  tr.row-src .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
+  tr.row-src .v[contenteditable]:focus{background:rgba(255,255,255,.22);}
+  tr.row-white .v[contenteditable]:hover:not(:focus){background:rgba(59,130,246,.10);box-shadow:0 0 0 1px #93c5fd inset;}
+  tr.row-white .v[contenteditable]:focus{background:transparent;}
   /* 已设样式：内层文字继承格子文字色，编辑态用半透明白覆盖层保证可读 */
   .main-table .style-on .v{color:inherit;}
-  .main-table .style-on .v[contenteditable]:hover{background:rgba(255,255,255,.14);
+  .main-table .style-on .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.14);
           box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
-  .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);
-          box-shadow:0 0 0 2px #3b82f6;}
+  .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);}
   /* 第9行默认浅灰；第10行默认白，内容与底色均手动维护 */
   .main-table td.num-cell{background:#E6E6E6;}
   .main-table td.count-cell{background:#fff;}
   td.data-cell{position:relative;padding:0;}
   td.data-cell .v{font-weight:600;font-variant-numeric:tabular-nums;}
-  .main-table td.num-cell .v[contenteditable]:focus{background:transparent;
-          box-shadow:inset 0 0 0 2px #3b82f6;}
-  td.e6 .v[contenteditable]:focus{background:transparent;box-shadow:inset 0 0 0 2px #3b82f6;}
+  .main-table td.num-cell .v[contenteditable]:focus{background:transparent;}
+  td.e6 .v[contenteditable]:focus{background:transparent;}
+  /* 编辑选中框画在单元格上，始终贴合整格（不被行高或文字高度影响） */
+  td.dg:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
+  tr.row-hd th:focus-within{box-shadow:inset 0 0 0 2px #fff;}
+  tr.row-src td:focus-within{box-shadow:inset 0 0 0 2px #fff;}
+  tr.row-white td:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
+  td.e6:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
+  .main-table .style-on:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
   tr td.e6{background:#E6E6E6;}
   tr td.e6 .v{font-weight:600;}
   .note-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:20px;}
