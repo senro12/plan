@@ -123,18 +123,12 @@
   td.dg .v, tr.row-hd .v, tr.row-src .v{color:#fff;}
   .v[data-ph]:empty::before{content:attr(data-ph);opacity:.4;pointer-events:none;}
   .v[data-ph]:focus::before{content:none;}
-  td.dg .v[contenteditable]:hover:not(:focus){background:rgba(59,130,246,.12) !important;box-shadow:0 0 0 1px #93c5fd inset;}
   td.dg .v[contenteditable]:focus{background:rgba(59,130,246,.22) !important;}
-  tr.row-hd .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
   tr.row-hd .v[contenteditable]:focus{background:rgba(255,255,255,.22);}
-  tr.row-src .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.18);box-shadow:0 0 0 1px rgba(255,255,255,.6) inset;}
   tr.row-src .v[contenteditable]:focus{background:rgba(255,255,255,.22);}
-  tr.row-white .v[contenteditable]:hover:not(:focus){background:rgba(59,130,246,.10);box-shadow:0 0 0 1px #93c5fd inset;}
   tr.row-white .v[contenteditable]:focus{background:transparent;}
   /* 已设样式：内层文字继承格子文字色，编辑态用半透明白覆盖层保证可读 */
   .main-table .style-on .v{color:inherit;}
-  .main-table .style-on .v[contenteditable]:hover:not(:focus){background:rgba(255,255,255,.14);
-          box-shadow:0 0 0 1px rgba(255,255,255,.55) inset;}
   .main-table .style-on .v[contenteditable]:focus{background:rgba(255,255,255,.2);}
   /* 第9行默认浅灰；第10行默认白，内容与底色均手动维护 */
   .main-table td.num-cell{background:#E6E6E6;}
@@ -150,6 +144,23 @@
   tr.row-white td:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
   td.e6:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
   .main-table .style-on:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
+  /* 悬停高亮画在单元格上，整格一致；编辑模式下不显示 */
+  .main-table:not(.style-editing):not(.fill-editing) .editable-cell:hover:not(:focus-within){
+    background-image:linear-gradient(rgba(59,130,246,.10),rgba(59,130,246,.10));
+    box-shadow:inset 0 0 0 1px #93c5fd;
+  }
+  .main-table:not(.style-editing):not(.fill-editing) tr.row-hd th.editable-cell:hover:not(:focus-within),
+  .main-table:not(.style-editing):not(.fill-editing) tr.row-src td.editable-cell:hover:not(:focus-within){
+    background-image:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+  .main-table:not(.style-editing):not(.fill-editing) td.dg.editable-cell:hover:not(:focus-within){
+    background-image:linear-gradient(rgba(59,130,246,.12),rgba(59,130,246,.12));
+  }
+  .main-table:not(.style-editing):not(.fill-editing) td.style-on.editable-cell:hover:not(:focus-within){
+    background-image:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
+  }
   tr td.e6{background:#E6E6E6;}
   tr td.e6 .v{font-weight:600;}
   .note-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:20px;}
@@ -468,6 +479,10 @@
     if (actual !== expected){
       console.error('[方案] data-rc 数量异常：期望 ' + expected + '，实际 ' + actual);
     }
+    // 标记可编辑单元格，供整格悬停高亮使用（计算格不参与）
+    document.querySelectorAll('.main-table th, .main-table td').forEach(function(cell){
+      if(cell.querySelector('.v[contenteditable]')) cell.classList.add('editable-cell');
+    });
   }
 
   function fillDesc(){
