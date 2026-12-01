@@ -45,9 +45,20 @@
                 border-radius:8px;box-shadow:0 10px 28px rgba(15,23,42,.18);z-index:60;
                 min-width:220px;max-height:240px;overflow:auto;padding:4px 0;}
   .scheme-popup.open{display:block;}
-  .scheme-option{padding:8px 12px;font-size:13px;color:#111827;cursor:pointer;white-space:nowrap;}
+  .scheme-option{display:flex;align-items:center;gap:6px;padding:6px 8px;
+                 font-size:13px;color:#111827;cursor:pointer;white-space:nowrap;}
   .scheme-option:hover{background:#f1f5f9;}
   .scheme-option.active{background:#eef2ff;color:#1d4ed8;font-weight:600;}
+  .scheme-drag{flex:none;width:16px;text-align:center;color:#94a3b8;cursor:grab;
+               touch-action:none;user-select:none;letter-spacing:-2px;font-size:12px;}
+  .scheme-drag:active{cursor:grabbing;}
+  .scheme-option.dragging{opacity:.55;background:#eef2ff;}
+  .scheme-option-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .scheme-move{flex:none;width:20px;height:20px;padding:0;border:1px solid #e5e9ef;
+               border-radius:4px;background:#fff;color:#6b7280;cursor:pointer;
+               font-size:11px;line-height:1;}
+  .scheme-move:hover:not(:disabled){background:#f1f5f9;}
+  .scheme-move:disabled{opacity:.3;cursor:default;}
   .ops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
   .btn.primary{background:#203864;border-color:#203864;color:#fff;}
   .btn.primary:hover{background:#2b4a7c;}
@@ -259,7 +270,7 @@
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
         <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～10 行第 2～9 格的样式一起清除</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
-        <li>多方案之间数据相互独立，可随时切换、新增、改名、删除</li>
+        <li>多方案之间数据相互独立，可随时切换、新增、改名、删除；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
       </ul>
     </div>
   </div>
@@ -994,16 +1005,83 @@
   var schemeCombo = document.getElementById('scheme-combo');
   var schemeToggle = document.getElementById('scheme-toggle');
   var schemePopup = document.getElementById('scheme-popup');
-  function closeSchemePopup(){ schemePopup.classList.remove('open'); }
+  var schemeSuppressClick = false;
+  var schemeDrag = null;
+
+  function schemeIndex(id){
+    for (var i = 0; i < schemes.length; i++) if (schemes[i].id === id) return i;
+    return -1;
+  }
+  function moveScheme(id, dir){
+    var i = schemeIndex(id);
+    if(i < 0) return false;
+    var j = i + (dir === 'up' ? -1 : 1);
+    if(j < 0 || j >= schemes.length) return false;
+    var t = schemes[i]; schemes[i] = schemes[j]; schemes[j] = t;
+    saveStore();
+    return true;
+  }
+  function applySchemeDomOrder(){
+    var ids = [];
+    schemePopup.querySelectorAll('.scheme-option').forEach(function(row){
+      ids.push(row.dataset.id);
+    });
+    var byId = {};
+    schemes.forEach(function(s){ byId[s.id] = s; });
+    var out = [];
+    ids.forEach(function(id){ if(byId[id]) out.push(byId[id]); });
+    if(out.length !== schemes.length) return false;
+    schemes = out;
+    saveStore();
+    return true;
+  }
+  function cancelSchemeDrag(){
+    if(!schemeDrag) return;
+    document.removeEventListener('pointermove', schemeDrag.onMove);
+    document.removeEventListener('pointerup', schemeDrag.onUp);
+    document.removeEventListener('pointercancel', schemeDrag.onUp);
+    if(schemeDrag.row) schemeDrag.row.classList.remove('dragging');
+    schemeDrag = null;
+  }
+  function closeSchemePopup(){
+    cancelSchemeDrag();
+    schemePopup.classList.remove('open');
+  }
   function openSchemePopup(){
+    var keepTop = schemePopup.classList.contains('open') ? schemePopup.scrollTop : 0;
     schemePopup.innerHTML = '';
-    schemes.forEach(function(s){
-      var row = document.createElement('div');
-      row.className = 'scheme-option' + (s.id === currentId ? ' active' : '');
+    schemes.forEach(function(s, i){
+      var row = mk('div', 'scheme-option' + (s.id === currentId ? ' active' : ''));
       row.dataset.id = s.id;
-      row.textContent = s.name;
+      var handle = mk('span', 'scheme-drag');
+      handle.textContent = '⋮⋮';
+      handle.title = '拖动排序';
+      handle.setAttribute('aria-hidden', 'true');
+      var name = mk('span', 'scheme-option-name');
+      name.textContent = s.name;
+      var up = mk('button', 'scheme-move');
+      up.type = 'button';
+      up.dataset.id = s.id;
+      up.dataset.dir = 'up';
+      up.textContent = '↑';
+      up.title = '上移';
+      up.setAttribute('aria-label', '上移 ' + s.name);
+      if(i === 0) up.disabled = true;
+      var down = mk('button', 'scheme-move');
+      down.type = 'button';
+      down.dataset.id = s.id;
+      down.dataset.dir = 'down';
+      down.textContent = '↓';
+      down.title = '下移';
+      down.setAttribute('aria-label', '下移 ' + s.name);
+      if(i === schemes.length - 1) down.disabled = true;
+      row.appendChild(handle);
+      row.appendChild(name);
+      row.appendChild(up);
+      row.appendChild(down);
       schemePopup.appendChild(row);
     });
+    schemePopup.scrollTop = keepTop;
     var rect = schemeCombo.getBoundingClientRect();
     schemePopup.style.minWidth = rect.width + 'px';
     schemePopup.style.left = rect.left + 'px';
@@ -1016,9 +1094,60 @@
     else openSchemePopup();
   });
   schemePopup.addEventListener('click', function(e){
+    if(schemeSuppressClick){ schemeSuppressClick = false; e.preventDefault(); return; }
+    var mv = e.target.closest ? e.target.closest('.scheme-move') : null;
+    if(mv){
+      e.preventDefault();
+      if(!mv.disabled && moveScheme(mv.dataset.id, mv.dataset.dir)) openSchemePopup();
+      return;
+    }
+    if(e.target.closest && e.target.closest('.scheme-drag')) return;
     var row = e.target.closest('.scheme-option'); if(!row) return;
     closeSchemePopup();
     switchScheme(row.dataset.id);
+  });
+  schemePopup.addEventListener('pointerdown', function(e){
+    var handle = e.target.closest ? e.target.closest('.scheme-drag') : null;
+    if(!handle) return;
+    if(e.button != null && e.button !== 0) return;
+    var row = handle.closest('.scheme-option');
+    if(!row || schemeDrag) return;
+    e.preventDefault();
+    var onMove = function(ev){
+      if(!schemeDrag) return;
+      if(Math.abs(ev.clientY - schemeDrag.startY) > 3) schemeDrag.moved = true;
+      if(!schemeDrag.moved) return;
+      var rows = Array.prototype.slice.call(schemePopup.querySelectorAll('.scheme-option'));
+      var target = null;
+      for(var i = 0; i < rows.length; i++){
+        var r = rows[i];
+        if(r === schemeDrag.row) continue;
+        var rect = r.getBoundingClientRect();
+        if(ev.clientY < rect.top + rect.height / 2){ target = r; break; }
+      }
+      if(target) schemePopup.insertBefore(schemeDrag.row, target);
+      else schemePopup.appendChild(schemeDrag.row);
+    };
+    var onUp = function(){
+      if(!schemeDrag) return;
+      var moved = schemeDrag.moved;
+      var dragged = schemeDrag.row;
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+      dragged.classList.remove('dragging');
+      schemeDrag = null;
+      if(moved){
+        schemeSuppressClick = true;
+        setTimeout(function(){ schemeSuppressClick = false; }, 300);
+        if(applySchemeDomOrder()) openSchemePopup();
+      }
+    };
+    schemeDrag = { row: row, startY: e.clientY, moved: false, onMove: onMove, onUp: onUp };
+    row.classList.add('dragging');
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
   });
   document.addEventListener('mousedown', function(e){
     if(!schemePopup.classList.contains('open')) return;
@@ -1026,7 +1155,7 @@
     if(schemeCombo.contains(e.target)) return;
     closeSchemePopup();
   });
-  window.addEventListener('scroll', closeSchemePopup, true);
+  window.addEventListener('scroll', function(){ if(schemeDrag) return; closeSchemePopup(); }, true);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSchemePopup(); });
 
   // ===== 数据格输入 =====
