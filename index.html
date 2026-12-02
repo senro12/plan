@@ -155,7 +155,7 @@
   tr.row-hd th:focus-within{box-shadow:inset 0 0 0 2px #fff;}
   tr.row-src td:focus-within{box-shadow:inset 0 0 0 2px #fff;}
   tr.row-white td:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
-  td.e6:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
+  td.e6:focus-within{box-shadow:inset 0 0 0 2px #fff;}
   .main-table .style-on:focus-within{box-shadow:inset 0 0 0 2px #3b82f6;}
   /* 悬停高亮画在单元格上，整格一致；编辑模式下不显示 */
   .main-table:not(.style-editing):not(.fill-editing) .editable-cell:hover:not(:focus-within){
@@ -170,12 +170,16 @@
   .main-table:not(.style-editing):not(.fill-editing) td.dg.editable-cell:hover:not(:focus-within){
     background-image:linear-gradient(rgba(59,130,246,.12),rgba(59,130,246,.12));
   }
+  .main-table:not(.style-editing):not(.fill-editing) td.e6.editable-cell:hover:not(:focus-within){
+    background-image:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);
+  }
   .main-table:not(.style-editing):not(.fill-editing) td.style-on.editable-cell:hover:not(:focus-within){
     background-image:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14));
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
   }
-  tr td.e6{background:#E6E6E6;}
-  tr td.e6 .v{font-weight:600;}
+  tr td.e6{background:#1F3864;color:#fff;}
+  tr td.e6 .v{font-weight:600;color:#fff;}
   .note-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:20px;}
   .note-row.legend-row{margin-top:16px;}
   .note-mod{flex:1 1 320px;min-width:0;}
@@ -275,7 +279,7 @@
         <li><b>第 <span data-desc="countRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>统计第八行对应文本的整格或第一行匹配次数（每格最多 1 次，0 显示为空）；<b>第 <span data-desc="numRow"></span>、<span data-desc="countRow"></span>、<span data-desc="tallyRow"></span> 行第 1 格</b>分别为对应行数字之和</li>
         <li><b>第 <span data-desc="tallyRow"></span> 行第 2～<span data-desc="colMax"></span> 格</b>统计第八行对应文本的整格或第二行匹配次数（每格最多 1 次，0 显示为空）；第 1 格为该行数字之和</li>
         <li>第一列深灰格文字可直接编辑；表格最小宽度 592px（第 1 列 48px、第 2～9 列每列 68px），屏幕更窄时表格下方出现横向滚动条，滚动时第一列固定不动</li>
-        <li>灰色行（第 7 行）已合并为第 2～5、6～9 列两段，可直接编辑</li>
+        <li>第 7 行（墨蓝底白字）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；点「清空全部」并确认后清空第 2～6 行第 2～9 列的内容；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
         <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～10 行第 2～9 格的样式一起清除</li>
