@@ -143,10 +143,10 @@
   .main-table td.tally-cell .v{color:#6b7280;}
   td.data-cell{position:relative;padding:0;}
   td.data-cell .v{font-weight:600;font-variant-numeric:tabular-nums;}
-  /* 聚焦样式统一：整格蓝色描边 + 整格蓝色 22% 覆盖 */
+  /* 聚焦样式统一：整格蓝色描边 + 整格白色 22% 覆盖 */
   .main-table .editable-cell:focus-within{
     box-shadow:inset 0 0 0 2px #3b82f6;
-    background-image:linear-gradient(rgba(59,130,246,.22),rgba(59,130,246,.22));
+    background-image:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22));
   }
   /* 悬停高亮画在单元格上，整格一致；编辑模式下不显示 */
   .main-table:not(.style-editing):not(.fill-editing) .editable-cell:hover:not(:focus-within){
