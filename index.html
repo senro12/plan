@@ -613,7 +613,7 @@
         CFG.ROWS.data.forEach(function(r){
           for (var cc = 2; cc <= CFG.COLS; cc++){
             var t = rawText(r, cc);
-            if(t === '') return;
+            if(t === '') continue;
             var lines = t.split('\n');
             var first = (lines[0] || '').trim();
             var second = lines.length > 1 ? (lines[1] || '').trim() : '';
