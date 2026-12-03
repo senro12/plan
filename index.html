@@ -89,6 +89,21 @@
                                   border-radius:4px;background:#fff;cursor:pointer;}
   .preset-preview{border:1px solid #cbd5e1;border-radius:6px;text-align:center;padding:10px;
                   font-weight:600;font-size:14px;margin-bottom:12px;}
+  .preset-manage-dialog{width:440px;max-width:calc(100vw - 40px);max-height:80vh;overflow:auto;}
+  .preset-hint{min-height:16px;font-size:12px;color:#b91c1c;margin:-2px 0 8px;}
+  .preset-hint.ok{color:#15803d;}
+  .preset-form-actions{display:flex;gap:8px;margin-bottom:10px;}
+  .preset-manage-list{border-top:1px solid #e5e9ef;padding-top:4px;max-height:220px;overflow:auto;}
+  .preset-manage-item{display:flex;align-items:center;gap:8px;padding:6px 4px;
+                      border-bottom:1px solid #f1f5f9;font-size:12px;}
+  .preset-manage-item.editing{background:#eef2ff;border-radius:6px;}
+  .preset-manage-swatch{width:40px;height:24px;border-radius:5px;border:1px solid rgba(0,0,0,.2);
+                        display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex:none;}
+  .preset-manage-name{font-weight:600;color:#374151;flex:none;}
+  .preset-manage-colors{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+                        color:#9ca3af;font-variant-numeric:tabular-nums;}
+  .preset-manage-item .btn{padding:3px 8px;font-size:12px;flex:none;}
+  .preset-manage-empty{color:#9ca3af;font-size:12px;padding:10px 0;text-align:center;}
   .fill-chip{border:1px solid #cbd5e1;border-radius:6px;padding:3px 10px;background:#fff;
              font:12px "PingFang SC","Microsoft YaHei",sans-serif;color:#374151;cursor:pointer;}
   .fill-chip:hover{background:#f1f5f9;}
@@ -225,7 +240,7 @@
     <span id="style-presets" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     <div class="style-actions">
       <div class="style-actions-left">
-        <button class="btn" type="button" id="style-add-preset">新增</button>
+        <button class="btn" type="button" id="style-manage-presets">管理</button>
         <button class="btn" type="button" id="style-clear-all">清空全部</button>
       </div>
       <div class="style-actions-right">
@@ -273,7 +288,7 @@
         <li>第 7 行（墨蓝底白字）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；点「清空全部」并确认后清空第 2～6 行第 2～9 列的内容；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
-        <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「新增」可自选文字颜色与背景色并保存为预设；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～10 行第 2～9 格的样式一起清除</li>
+        <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字，文字颜色与底色同时生效；点「管理」可新增、编辑、删除自定义预设，编辑/删除不会改变已涂格子的颜色；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～11 行第 2～9 格的样式一起清除</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
         <li>多方案之间数据相互独立，可随时切换、新增、改名、删除；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
       </ul>
@@ -291,16 +306,21 @@
   </div>
 </div>
 <div class="confirm-mask" id="preset-mask" hidden>
-  <div class="confirm-dialog" role="dialog" aria-modal="true">
-    <div class="confirm-title">新增预设</div>
+  <div class="confirm-dialog preset-manage-dialog" role="dialog" aria-modal="true">
+    <div class="confirm-title">样式预设</div>
     <div class="preset-grid">
       <label class="preset-field">文字颜色 <input type="color" id="preset-fg" value="#FFFFFF"></label>
       <label class="preset-field">背景颜色 <input type="color" id="preset-bg" value="#000000"></label>
     </div>
     <div class="preset-preview" id="preset-preview">示例文字 Aa</div>
+    <div class="preset-hint" id="preset-hint"></div>
+    <div class="preset-form-actions">
+      <button class="btn primary" type="button" id="preset-ok">新增预设</button>
+      <button class="btn" type="button" id="preset-edit-cancel" hidden>取消编辑</button>
+    </div>
+    <div class="preset-manage-list" id="preset-manage-list"></div>
     <div class="confirm-actions">
-      <button class="btn" type="button" id="preset-cancel">取消</button>
-      <button class="btn primary" type="button" id="preset-ok">添加</button>
+      <button class="btn" type="button" id="preset-close">关闭</button>
     </div>
   </div>
 </div>
@@ -700,7 +720,9 @@
       var chip = mk('button', 'style-chip');
       chip.type = 'button';
       chip.dataset.idx = String(i);
-      chip.title = p.name + '（文字 ' + p.fg + ' / 底色 ' + p.bg + '）';
+      var isCustom = i >= BUILTIN_STYLES.length;
+      chip.title = p.name + '（文字 ' + p.fg + ' / 底色 ' + p.bg + '）' +
+                   (isCustom ? ' · 可在管理里修改/删除' : '');
       chip.textContent = '文本';
       chip.style.backgroundColor = p.bg;
       chip.style.color = p.fg;
@@ -768,38 +790,171 @@
     applyStyles({});
   }
 
-  // 新增预设弹窗
+  // ===== 样式预设管理 =====
   var presetMask = document.getElementById('preset-mask');
   var presetFg = document.getElementById('preset-fg');
   var presetBg = document.getElementById('preset-bg');
   var presetPreview = document.getElementById('preset-preview');
+  var presetHint = document.getElementById('preset-hint');
+  var presetList = document.getElementById('preset-manage-list');
+  var presetOkBtn = document.getElementById('preset-ok');
+  var presetEditCancelBtn = document.getElementById('preset-edit-cancel');
+  var presetEditIndex = -1;
+
   function updatePresetPreview(){
     if(!presetPreview) return;
     presetPreview.style.backgroundColor = presetBg.value;
     presetPreview.style.color = presetFg.value;
   }
-  function openPresetDialog(){
-    var b = styleEdit.brush || { bg: '#FFFFFF', fg: '#000000' };
+  function showPresetHint(text, ok){
+    if(!presetHint) return;
+    presetHint.textContent = text || '';
+    presetHint.classList.toggle('ok', !!ok);
+  }
+  function clearPresetHint(){ showPresetHint('', false); }
+  function seedPresetForm(b){
+    b = b || styleEdit.brush || { bg: '#FFFFFF', fg: '#000000' };
     presetFg.value = normHex(b.fg) || '#000000';
     presetBg.value = normHex(b.bg) || '#FFFFFF';
     updatePresetPreview();
+  }
+  function findDuplicatePreset(st, excludeCustomIdx){
+    for (var i = 0; i < BUILTIN_STYLES.length; i++){
+      if(sameStyle(st, BUILTIN_STYLES[i])) return BUILTIN_STYLES[i];
+    }
+    for (var j = 0; j < customPresets.length; j++){
+      if(j === excludeCustomIdx) continue;
+      if(sameStyle(st, customPresets[j])) return customPresets[j];
+    }
+    return null;
+  }
+  function renderPresetManageList(){
+    if(!presetList) return;
+    presetList.innerHTML = '';
+    if(customPresets.length === 0){
+      var empty = mk('div', 'preset-manage-empty');
+      empty.textContent = '暂无自定义预设';
+      presetList.appendChild(empty);
+      return;
+    }
+    customPresets.forEach(function(p, i){
+      var row = mk('div', 'preset-manage-item' + (i === presetEditIndex ? ' editing' : ''));
+      row.dataset.idx = String(i);
+      var swatch = mk('span', 'preset-manage-swatch');
+      swatch.textContent = '文本';
+      swatch.style.backgroundColor = p.bg;
+      swatch.style.color = p.fg;
+      var name = mk('span', 'preset-manage-name');
+      name.textContent = p.name;
+      var colors = mk('span', 'preset-manage-colors');
+      colors.textContent = '文字 ' + p.fg + ' / 底色 ' + p.bg;
+      var edit = mk('button', 'btn preset-manage-edit');
+      edit.type = 'button';
+      edit.textContent = '编辑';
+      edit.dataset.idx = String(i);
+      var del = mk('button', 'btn danger preset-manage-delete');
+      del.type = 'button';
+      del.textContent = '删除';
+      del.dataset.orig = '删除';
+      del.dataset.idx = String(i);
+      row.appendChild(swatch);
+      row.appendChild(name);
+      row.appendChild(colors);
+      row.appendChild(edit);
+      row.appendChild(del);
+      presetList.appendChild(row);
+    });
+  }
+  function setPresetEditMode(idx){
+    presetEditIndex = idx;
+    if(idx >= 0 && customPresets[idx]){
+      var p = customPresets[idx];
+      presetOkBtn.textContent = '保存修改';
+      presetEditCancelBtn.hidden = false;
+      seedPresetForm({ bg: p.bg, fg: p.fg });
+      presetFg.focus();
+    } else {
+      presetOkBtn.textContent = '新增预设';
+      presetEditCancelBtn.hidden = true;
+      seedPresetForm();
+    }
+    clearPresetHint();
+    renderPresetManageList();
+  }
+  function cancelPresetEdit(){ setPresetEditMode(-1); }
+  function openPresetManage(){
+    presetEditIndex = -1;
+    presetOkBtn.textContent = '新增预设';
+    presetEditCancelBtn.hidden = true;
+    clearPresetHint();
+    renderPresetManageList();
+    seedPresetForm();
     presetMask.hidden = false;
     presetFg.focus();
   }
-  function closePresetDialog(){ presetMask.hidden = true; }
-  function addPresetFromDialog(){
+  function closePresetManage(){
+    presetMask.hidden = true;
+    presetEditIndex = -1;
+    clearPresetHint();
+  }
+  function savePresetFromForm(){
     var st = makeStyle(presetBg.value, presetFg.value);
-    if(!st.bg || !st.fg) return;
-    var existing = allPresets().filter(function(p){ return sameStyle(st, p); })[0];
-    if(!existing){
-      var n = customPresets.length + 1, name = '自定义' + n;
-      var names = customPresets.map(function(p){ return p.name; });
-      while(names.indexOf(name) !== -1){ n++; name = '自定义' + n; }
-      customPresets.push({ name: name, bg: st.bg, fg: st.fg });
+    if(!st.bg || !st.fg){ showPresetHint('颜色值无效'); return; }
+    if(presetEditIndex >= 0){
+      var old = customPresets[presetEditIndex];
+      if(!old){ setPresetEditMode(-1); return; }
+      var dup = findDuplicatePreset(st, presetEditIndex);
+      if(dup && !sameStyle(st, old)){
+        showPresetHint('已存在相同配色的预设');
+        return;
+      }
+      var wasBrush = sameStyle(styleEdit.brush, old);
+      old.bg = st.bg;
+      old.fg = st.fg;
       saveCustomPresets();
+      if(wasBrush) setBrush(st); else renderPresetChips();
+      setPresetEditMode(-1);
+      showPresetHint('已保存修改', true);
+      return;
     }
-    closePresetDialog();
-    setBrush(existing || st);
+    var existing = findDuplicatePreset(st, -1);
+    if(existing){
+      showPresetHint('已存在相同配色，已选中该预设');
+      setBrush(existing);
+      return;
+    }
+    var n = customPresets.length + 1, name = '自定义' + n;
+    var names = customPresets.map(function(p){ return p.name; });
+    while(names.indexOf(name) !== -1){ n++; name = '自定义' + n; }
+    var created = { name: name, bg: st.bg, fg: st.fg };
+    customPresets.push(created);
+    saveCustomPresets();
+    setBrush(created);
+    renderPresetManageList();
+    showPresetHint('已新增 ' + name, true);
+  }
+  function deletePresetAt(idx){
+    if(idx < 0 || idx >= customPresets.length) return;
+    var removed = customPresets[idx];
+    var wasBrush = sameStyle(styleEdit.brush, removed);
+    customPresets.splice(idx, 1);
+    saveCustomPresets();
+    if(wasBrush){
+      var fallback = BUILTIN_STYLES.filter(function(p){ return p.name === '浅蓝底黑字'; })[0] || BUILTIN_STYLES[0];
+      setBrush(fallback);
+    } else {
+      renderPresetChips();
+    }
+    if(presetEditIndex === idx){
+      presetEditIndex = -1;
+      presetOkBtn.textContent = '新增预设';
+      presetEditCancelBtn.hidden = true;
+      seedPresetForm();
+    } else if(presetEditIndex > idx){
+      presetEditIndex--;
+    }
+    renderPresetManageList();
+    showPresetHint('已删除预设；已涂格子的颜色保持不变', true);
   }
 
   styleBtn.addEventListener('click', function(){
@@ -814,7 +969,7 @@
       if(p) setBrush(p);
       return;
     }
-    if(e.target.closest && e.target.closest('#style-add-preset')){ openPresetDialog(); return; }
+    if(e.target.closest && e.target.closest('#style-manage-presets')){ openPresetManage(); return; }
     if(e.target.closest && e.target.closest('#style-clear-all')){
       openConfirmDialog('确认清空全部样式？',
         '将清除当前方案第 2～' + CFG.COLS + ' 列已设置的全部样式。',
@@ -824,17 +979,34 @@
     if(e.target.closest && e.target.closest('#style-confirm')){ exitStyleEdit(true); return; }
     if(e.target.closest && e.target.closest('#style-cancel')){ exitStyleEdit(false); return; }
   });
-  if(presetFg) presetFg.addEventListener('input', updatePresetPreview);
-  if(presetBg) presetBg.addEventListener('input', updatePresetPreview);
-  document.getElementById('preset-cancel').addEventListener('click', closePresetDialog);
-  document.getElementById('preset-ok').addEventListener('click', addPresetFromDialog);
+  if(presetFg) presetFg.addEventListener('input', function(){ updatePresetPreview(); clearPresetHint(); });
+  if(presetBg) presetBg.addEventListener('input', function(){ updatePresetPreview(); clearPresetHint(); });
+  presetOkBtn.addEventListener('click', savePresetFromForm);
+  presetEditCancelBtn.addEventListener('click', cancelPresetEdit);
+  document.getElementById('preset-close').addEventListener('click', closePresetManage);
+  presetList.addEventListener('click', function(e){
+    var edit = e.target.closest ? e.target.closest('.preset-manage-edit') : null;
+    if(edit){ setPresetEditMode(Number(edit.dataset.idx)); return; }
+    var del = e.target.closest ? e.target.closest('.preset-manage-delete') : null;
+    if(del){
+      if(del.dataset.confirming !== '1'){
+        disarmConfirms();
+        del.dataset.confirming = '1';
+        del.textContent = '确认删除？';
+        return;
+      }
+      del.dataset.confirming = '';
+      del.textContent = '删除';
+      deletePresetAt(Number(del.dataset.idx));
+    }
+  });
   presetMask.addEventListener('click', function(e){
-    if(e.target === presetMask) closePresetDialog();
+    if(e.target === presetMask) closePresetManage();
   });
   document.addEventListener('keydown', function(e){
     if(e.key !== 'Escape') return;
     if(confirmMask && !confirmMask.hidden) return;
-    if(!presetMask.hidden){ closePresetDialog(); return; }
+    if(!presetMask.hidden){ closePresetManage(); return; }
     if(styleEdit.active) exitStyleEdit(false);
   });
 
