@@ -36,6 +36,22 @@
   .confirm-title{font-weight:600;font-size:15px;color:#1f2937;margin-bottom:8px;}
   .confirm-text{font-size:13px;color:#4b5563;line-height:1.6;margin-bottom:14px;}
   .confirm-actions{display:flex;justify-content:flex-end;gap:8px;}
+  /* 导出下拉 / 批量导出对话框 */
+  .export-dialog{width:360px;max-width:calc(100vw - 40px);}
+  .export-list{border:1px solid #e5e9ef;border-radius:6px;max-height:220px;overflow:auto;
+               margin-bottom:10px;}
+  .export-item{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:13px;
+               color:#1f2937;cursor:pointer;border-bottom:1px solid #f1f5f9;}
+  .export-item:last-child{border-bottom:none;}
+  .export-item:hover{background:#f8fafc;}
+  .export-item input{margin:0;cursor:pointer;accent-color:#203864;flex:none;}
+  .export-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .export-item.current .export-name{font-weight:600;color:#1d4ed8;}
+  .export-all-item{font-weight:600;color:#334155;background:#f8fafc;}
+  .export-option{padding:8px 12px;font-size:13px;color:#111827;cursor:pointer;
+                 white-space:nowrap;line-height:1.4;}
+  .export-option:hover{background:#f1f5f9;}
+  .export-sub{display:block;font-size:11px;color:#9ca3af;margin-top:1px;}
   .scheme-combo{display:inline-flex;align-items:stretch;width:220px;background:#fff;
                 border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;}
   .scheme-toggle{width:28px;border:none;border-left:1px solid #e5e9ef;background:transparent;
@@ -226,7 +242,7 @@
       <div class="scheme-actions">
         <button class="btn danger" id="btn-del">删除</button>
         <button class="btn" id="btn-import">导入</button>
-        <button class="btn" id="btn-export">导出</button>
+        <button class="btn" id="btn-export">导出 ▾</button>
         <input type="file" id="file-import" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -290,6 +306,7 @@
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
         <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字、浅紫底黑字、浅绿底黑字，文字颜色与底色同时生效；点「管理」可新增、编辑、删除自定义预设，编辑/删除不会改变已涂格子的颜色；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～11 行第 2～9 格的样式一起清除</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
+        <li><b>导出</b>：可导出当前方案，或在「批量导出」中勾选多个方案合并为 1 个 JSON 文件；导出文件随时可通过「导入」完整还原（含表格内容、样式与备注/备选/图例）</li>
         <li>多方案之间数据相互独立，可随时切换、新增、改名、删除；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
       </ul>
     </div>
@@ -325,6 +342,22 @@
   </div>
 </div>
 <div id="scheme-popup" class="scheme-popup"></div>
+<div id="export-popup" class="scheme-popup">
+  <div class="export-option" data-action="current">导出当前方案<span class="export-sub">仅导出正在编辑的方案</span></div>
+  <div class="export-option" data-action="batch">批量导出…<span class="export-sub">勾选多个方案，合并为 1 个 JSON 文件</span></div>
+</div>
+<div class="confirm-mask" id="export-mask" hidden>
+  <div class="confirm-dialog export-dialog" role="dialog" aria-modal="true">
+    <div class="confirm-title">批量导出</div>
+    <div class="export-list" id="export-list"></div>
+    <div class="confirm-text" id="export-summary"></div>
+    <div class="preset-hint" id="export-hint"></div>
+    <div class="confirm-actions">
+      <button class="btn" type="button" id="export-cancel">取消</button>
+      <button class="btn primary" type="button" id="export-ok">导出</button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
   // ===== 配置（改结构只动这里） =====
@@ -1271,6 +1304,7 @@
     schemePopup.classList.remove('open');
   }
   function openSchemePopup(){
+    closeExportPopup();
     var keepTop = schemePopup.classList.contains('open') ? schemePopup.scrollTop : 0;
     schemePopup.innerHTML = '';
     schemes.forEach(function(s, i){
@@ -1378,7 +1412,7 @@
     if(schemeCombo.contains(e.target)) return;
     closeSchemePopup();
   });
-  window.addEventListener('scroll', function(){ if(schemeDrag) return; closeSchemePopup(); }, true);
+  window.addEventListener('scroll', function(){ if(schemeDrag) return; closeSchemePopup(); closeExportPopup(); }, true);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSchemePopup(); });
 
   // ===== 数据格输入 =====
@@ -1435,20 +1469,6 @@
     saveStore();
   });
 
-  function bindConfirm(btn, confirmingText, action){
-    btn.dataset.orig = btn.textContent;
-    btn.addEventListener('click', function(){
-      if(btn.dataset.confirming !== '1'){
-        disarmConfirms();
-        btn.dataset.confirming = '1';
-        btn.textContent = confirmingText;
-        return;
-      }
-      btn.dataset.confirming = '';
-      btn.textContent = btn.dataset.orig;
-      action();
-    });
-  }
   // ===== 清空 / 重置确认弹窗 =====
   var confirmMask = document.getElementById('confirm-mask');
   var confirmTitleEl = document.getElementById('confirm-title');
@@ -1569,15 +1589,7 @@
       exportedAt: new Date().toISOString(),
       scheme: { name: s.name, data: s.data || {}, note: s.note || '', alt: s.alt || '', legend: s.legend || '', styles: s.styles || {} }
     };
-    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = safeFileName(s.name) + '-' + dateStamp() + '.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    downloadJson(payload, safeFileName(s.name) + '-' + dateStamp() + '.json');
   }
   function importFromFile(file){
     var reader = new FileReader();
@@ -1624,7 +1636,168 @@
     var f = fileImport.files && fileImport.files[0];
     if(f) importFromFile(f);
   });
-  bindConfirm(document.getElementById('btn-export'), '确认导出？', exportCurrentScheme);
+  // ===== 导出下拉 / 批量导出 =====
+  var exportBtn = document.getElementById('btn-export');
+  var exportPopup = document.getElementById('export-popup');
+  var exportMask = document.getElementById('export-mask');
+  var exportList = document.getElementById('export-list');
+  var exportSummary = document.getElementById('export-summary');
+  var exportHint = document.getElementById('export-hint');
+
+  function downloadJson(payload, filename){
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+  // 批量导出：导出文件用 schemes 数组承载，与「导入」的 extractImportedSchemes 兼容
+  function exportSchemes(list){
+    if(fillEdit.active) exitFillEdit(true);
+    if(styleEdit.active) exitStyleEdit(true);
+    saveCurrent();
+    var arr = (list || []).filter(function(s){ return s; });
+    if(!arr.length) return;
+    var payload = {
+      app: 'fangan',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      count: arr.length,
+      schemes: arr.map(function(s){
+        return {
+          name: s.name,
+          data: s.data || {},
+          note: s.note || '',
+          alt: s.alt || '',
+          legend: s.legend || '',
+          styles: s.styles || {}
+        };
+      })
+    };
+    downloadJson(payload, '方案批量-共' + arr.length + '个-' + dateStamp() + '.json');
+  }
+  function openExportPopup(){
+    closeSchemePopup();
+    disarmConfirms();
+    var rect = exportBtn.getBoundingClientRect();
+    var w = Math.max(rect.width, 190);
+    var left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8));
+    exportPopup.style.minWidth = w + 'px';
+    exportPopup.style.left = left + 'px';
+    exportPopup.style.top = (rect.bottom + 4) + 'px';
+    exportPopup.classList.add('open');
+  }
+  function closeExportPopup(){
+    exportPopup.classList.remove('open');
+  }
+  function openBatchExportDialog(){
+    disarmConfirms();
+    renderExportList();
+    exportMask.hidden = false;
+    var cancelBtn = document.getElementById('export-cancel');
+    if(cancelBtn) cancelBtn.focus();
+  }
+  function closeBatchExportDialog(){
+    exportMask.hidden = true;
+    if(exportHint) exportHint.textContent = '';
+  }
+  function renderExportList(){
+    exportList.innerHTML = '';
+    var allLabel = mk('label', 'export-item export-all-item');
+    var allCb = mk('input');
+    allCb.type = 'checkbox';
+    allCb.id = 'export-all-cb';
+    allLabel.appendChild(allCb);
+    var allText = mk('span');
+    allText.textContent = '全选';
+    allLabel.appendChild(allText);
+    exportList.appendChild(allLabel);
+    schemes.forEach(function(s, i){
+      var isCurrent = s.id === currentId;
+      var label = mk('label', 'export-item' + (isCurrent ? ' current' : ''));
+      var cb = mk('input');
+      cb.type = 'checkbox';
+      cb.dataset.idx = String(i);
+      cb.checked = true;
+      label.appendChild(cb);
+      var nm = mk('span', 'export-name');
+      nm.textContent = s.name + (isCurrent ? '（当前）' : '');
+      nm.title = s.name;
+      label.appendChild(nm);
+      exportList.appendChild(label);
+    });
+    updateExportSummary();
+  }
+  function selectedExportSchemes(){
+    var out = [];
+    exportList.querySelectorAll('input[data-idx]').forEach(function(cb){
+      if(cb.checked){
+        var s = schemes[Number(cb.dataset.idx)];
+        if(s) out.push(s);
+      }
+    });
+    return out;
+  }
+  function updateExportSummary(){
+    var cbs = exportList.querySelectorAll('input[data-idx]');
+    var sel = selectedExportSchemes().length;
+    var allCb = document.getElementById('export-all-cb');
+    if(allCb){
+      allCb.checked = cbs.length > 0 && sel === cbs.length;
+      allCb.indeterminate = sel > 0 && sel < cbs.length;
+    }
+    if(exportSummary) exportSummary.textContent = sel > 0
+      ? '将导出 ' + sel + ' 个方案为 1 个 JSON 文件，可通过「导入」完整还原。'
+      : '请勾选要导出的方案。';
+    if(exportHint) exportHint.textContent = '';
+  }
+  exportBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(exportPopup.classList.contains('open')) closeExportPopup();
+    else openExportPopup();
+  });
+  exportPopup.addEventListener('click', function(e){
+    var opt = e.target.closest ? e.target.closest('.export-option') : null;
+    if(!opt) return;
+    closeExportPopup();
+    if(opt.dataset.action === 'batch') openBatchExportDialog();
+    else exportCurrentScheme();
+  });
+  document.addEventListener('mousedown', function(e){
+    if(!exportPopup.classList.contains('open')) return;
+    if(exportPopup.contains(e.target)) return;
+    if(exportBtn.contains(e.target)) return;
+    closeExportPopup();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Escape') return;
+    if(!exportMask.hidden) closeBatchExportDialog();
+    else closeExportPopup();
+  });
+  exportList.addEventListener('change', function(e){
+    if(e.target && e.target.id === 'export-all-cb'){
+      var on = e.target.checked;
+      exportList.querySelectorAll('input[data-idx]').forEach(function(cb){ cb.checked = on; });
+    }
+    updateExportSummary();
+  });
+  exportMask.addEventListener('click', function(e){
+    if(e.target === exportMask) closeBatchExportDialog();
+  });
+  document.getElementById('export-cancel').addEventListener('click', closeBatchExportDialog);
+  document.getElementById('export-ok').addEventListener('click', function(){
+    var picked = selectedExportSchemes();
+    if(picked.length === 0){
+      if(exportHint) exportHint.textContent = '请至少勾选一个方案';
+      return;
+    }
+    closeBatchExportDialog();
+    exportSchemes(picked);
+  });
 
   if(noteEl) noteEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
   if(altEl) altEl.addEventListener('input', function(){ saveCurrent(); autoSizeNotes(); });
