@@ -1445,6 +1445,9 @@
     schemePopup.style.minWidth = rect.width + 'px';
     schemePopup.style.left = rect.left + 'px';
     schemePopup.style.top = (rect.bottom + 4) + 'px';
+    // 高度随窗口：用满锚点以下空间，上限 60% 视口高（每次打开时重算）
+    schemePopup.style.maxHeight = Math.max(120,
+      Math.min(window.innerHeight - rect.bottom - 8, window.innerHeight * 0.6)) + 'px';
     schemePopup.classList.add('open');
   }
   schemeToggle.addEventListener('click', function(e){
