@@ -262,7 +262,6 @@
     <div class="style-channel" id="style-channel" title="点击进入样式选择；再点当前段位保存退出">
       <button type="button" data-channel="bg">底色</button>
       <button type="button" data-channel="fg">文字</button>
-      <button type="button" data-channel="both">整体</button>
     </div>
     <button class="btn primary" id="btn-fill-edit">字段填充</button>
     <button class="btn primary" id="btn-reset-all">重置</button>
@@ -319,7 +318,7 @@
         <li>第 7 行（墨蓝底白字）已合并为第 2～5、6～9 列两段，可直接编辑</li>
         <li><b>字段填充</b>：字段来自第八行名称；选字段后点数据格批量填充，同一格再点一次取消；选「清空」后点格子可清空该格；点「清空全部」并确认后清空第 2～6 行第 2～9 列的内容；确认后随当前方案保存，取消/Esc 还原，只影响第 2～6 行数据格</li>
         <li>灰色文字（第一行 <b>名称1～名称8</b>、第八行 <b>--</b>）是占位提示：点击进入编辑即消失，可直接输入；清空并离开编辑后自动恢复，不会写入数据</li>
-        <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字、浅紫底黑字、浅绿底黑字；点上方「底色 / 文字 / 整体」任一段进入样式选择，编辑中点其他段切换，再点当前段位或「确认」保存退出；「整体」同时设置文字与底色，「底色」「文字」只改对应一半、芯片按颜色合并展示（文字模式另附红色 FF0000、灰色 A2A2A2 两种字体色；点格子改对应一半，再点一次只取消该半边）；点「管理」可新增、编辑、删除自定义预设，编辑/删除不会改变已涂格子的颜色；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后清除当前方案全部样式。确认后随当前方案保存；「重置」会连同第 2～11 行第 2～9 格的样式一起清除</li>
+        <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字、浅紫底黑字、浅绿底黑字；点上方「底色 / 文字」任一段进入样式选择，编辑中点其他段切换，再点当前段位或「确认」保存退出；「底色」只改底色、「文字」只改文字，芯片按颜色合并展示（文字模式另附红色 FF0000、灰色 A2A2A2 两种字体色；点格子改对应一半，再点一次只取消该半边）；点「管理」可新增、编辑、删除自定义预设，编辑/删除不会改变已涂格子的颜色；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后，「底色」模式仅清除全部底色、「文字」模式仅清除全部文字色。确认后随当前方案保存；「重置」会连同第 2～11 行第 2～9 格的样式一起清除</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
         <li><b>导出</b>：可导出当前方案，或在「批量导出」中勾选多个方案合并为 1 个 JSON 文件；导出文件随时可通过「导入」完整还原（含表格内容、样式与备注/备选/图例）</li>
         <li>多方案之间数据相互独立，可随时切换、新增、改名、删除；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
@@ -428,8 +427,8 @@
   }
 
   var grid = {};
-  // brushIdx：当前画笔在 allPresets() 中的下标（-1 为无）；channel：画笔作用半边 both/bg/fg
-  var styleEdit = { active: false, brush: {bg: '#D1E7FF', fg: '#000000'}, brushIdx: 5, channel: 'both', working: {} };
+  // brushIdx：当前画笔在 allPresets() 中的下标（-1 为无）；channel：画笔作用半边 bg/fg
+  var styleEdit = { active: false, brush: {bg: '#D1E7FF', fg: '#000000'}, brushIdx: 5, channel: 'bg', working: {} };
   var fillEdit = { active: false, field: null, snapshot: {} };
 
   // ===== DOM 辅助 =====
@@ -781,61 +780,45 @@
   }
   function renderPresetChips(){
     stylePresetsEl.innerHTML = '';
-    var ch = styleEdit.channel || 'both';
-    if(ch === 'both'){
-      allPresets().forEach(function(p, i){
-        var chip = mk('button', 'style-chip');
-        chip.type = 'button';
-        chip.dataset.idx = String(i);
-        var isCustom = i >= BUILTIN_STYLES.length;
-        chip.title = p.name + '（文字 ' + p.fg + ' / 底色 ' + p.bg + '）' +
-                     (isCustom ? ' · 可在管理里修改/删除' : '');
-        chip.textContent = '文本';
+    // 按当前作用半边合并同色预设，只显示颜色本身
+    var ch = styleEdit.channel === 'fg' ? 'fg' : 'bg';
+    var seen = {};
+    allPresets().forEach(function(p, i){
+      var half = ch === 'bg' ? p.bg : p.fg;
+      if(seen[half] !== undefined) return;
+      seen[half] = true;
+      var chip = mk('button', 'style-chip ' + (ch === 'bg' ? 'swatch' : 'text-only') +
+                   (ch === 'fg' && isLightColor(p.fg) ? ' backdrop' : ''));
+      chip.type = 'button';
+      chip.dataset.idx = String(i);
+      chip.title = (ch === 'bg' ? '底色 ' : '文字 ') + half +
+                   ' · 当前只涂' + (ch === 'bg' ? '底色' : '文字');
+      if(ch === 'bg'){
         chip.style.backgroundColor = p.bg;
+      } else {
+        chip.textContent = '文本';
         chip.style.color = p.fg;
-        if(styleEdit.brushIdx === i) chip.classList.add('selected');
-        stylePresetsEl.appendChild(chip);
-      });
-    } else {
-      // 单边模式：按当前作用半边合并同色预设，只显示颜色本身
-      var seen = {};
-      allPresets().forEach(function(p, i){
-        var half = ch === 'bg' ? p.bg : p.fg;
-        if(seen[half] !== undefined) return;
-        seen[half] = true;
-        var chip = mk('button', 'style-chip ' + (ch === 'bg' ? 'swatch' : 'text-only') +
-                     (ch === 'fg' && isLightColor(p.fg) ? ' backdrop' : ''));
-        chip.type = 'button';
-        chip.dataset.idx = String(i);
-        chip.title = (ch === 'bg' ? '底色 ' : '文字 ') + half +
-                     ' · 当前只涂' + (ch === 'bg' ? '底色' : '文字');
-        if(ch === 'bg'){
-          chip.style.backgroundColor = p.bg;
-        } else {
-          chip.textContent = '文本';
-          chip.style.color = p.fg;
-        }
-        var brush = styleEdit.brush;
-        if(brush && normHex(ch === 'bg' ? brush.bg : brush.fg) === half){
-          chip.classList.add('selected');
-        }
-        stylePresetsEl.appendChild(chip);
-      });
-      if(ch === 'fg'){
-        // 文字模式附加字体色（只改文字，无底色），与预设同色时跳过
-        EXTRA_FG_COLORS.forEach(function(x){
-          if(seen[normHex(x.fg)] !== undefined) return;
-          var chip = mk('button', 'style-chip text-only' + (isLightColor(x.fg) ? ' backdrop' : ''));
-          chip.type = 'button';
-          chip.dataset.extraFg = x.fg;
-          chip.title = x.name + ' ' + x.fg + ' · 当前只涂文字';
-          chip.textContent = '文本';
-          chip.style.color = x.fg;
-          var brush = styleEdit.brush;
-          if(brush && normHex(brush.fg) === normHex(x.fg)) chip.classList.add('selected');
-          stylePresetsEl.appendChild(chip);
-        });
       }
+      var brush = styleEdit.brush;
+      if(brush && normHex(ch === 'bg' ? brush.bg : brush.fg) === half){
+        chip.classList.add('selected');
+      }
+      stylePresetsEl.appendChild(chip);
+    });
+    if(ch === 'fg'){
+      // 文字模式附加字体色（只改文字，无底色），与预设同色时跳过
+      EXTRA_FG_COLORS.forEach(function(x){
+        if(seen[normHex(x.fg)] !== undefined) return;
+        var chip = mk('button', 'style-chip text-only' + (isLightColor(x.fg) ? ' backdrop' : ''));
+        chip.type = 'button';
+        chip.dataset.extraFg = x.fg;
+        chip.title = x.name + ' ' + x.fg + ' · 当前只涂文字';
+        chip.textContent = '文本';
+        chip.style.color = x.fg;
+        var brush = styleEdit.brush;
+        if(brush && normHex(brush.fg) === normHex(x.fg)) chip.classList.add('selected');
+        stylePresetsEl.appendChild(chip);
+      });
     }
     var eraser = mk('button', 'style-chip eraser-chip');
     eraser.type = 'button';
@@ -864,15 +847,15 @@
     setChannelButtons();
     renderPresetChips();
   }
-  // 按画笔范围涂色：单边模式只改对应半边，再点一次只取消该半边；橡皮擦仍整格清空
+  // 按画笔范围涂色：只改对应半边，再点一次只取消该半边；橡皮擦仍整格清空
   function applyStyleToCell(cell){
     var rc = cell.dataset.styleRc;
     if(!rc) return;
     var brush = styleEdit.brush;
-    var ch = styleEdit.channel || 'both';
-    if(!brush || (ch === 'both' && sameStyle(styleEdit.working[rc], brush))){
+    var ch = styleEdit.channel === 'fg' ? 'fg' : 'bg';
+    if(!brush){
       delete styleEdit.working[rc];
-    } else if(ch === 'bg' || ch === 'fg'){
+    } else {
       var cur = styleEdit.working[rc] || {bg: '', fg: ''};
       var curBg = normHex(cur.bg), curFg = normHex(cur.fg);
       var half = ch === 'bg' ? normHex(brush.bg) : normHex(brush.fg);
@@ -880,8 +863,6 @@
       else curFg = (curFg && curFg === half) ? '' : half;
       if(curBg || curFg) styleEdit.working[rc] = {bg: curBg, fg: curFg};
       else delete styleEdit.working[rc];
-    } else {
-      styleEdit.working[rc] = makeStyle(brush.bg, brush.fg);
     }
     applyStyles(styleEdit.working);
   }
@@ -891,7 +872,7 @@
     var s = current();
     styleEdit.working = cloneStyles(s ? s.styles : null);
     styleEdit.active = true;
-    styleEdit.channel = ch || styleEdit.channel || 'both';
+    styleEdit.channel = ch === 'fg' ? 'fg' : 'bg';
     styleBar.classList.add('open');
     mainTable.classList.add('style-editing');
     setChannelButtons();
@@ -916,9 +897,19 @@
     }
     applyStyles(s ? s.styles : null);
   }
+  // 清空全部：仅清当前模式对应的半边（底色模式清底色、文字模式清文字色）
   function clearAllStyles(){
-    styleEdit.working = {};
-    applyStyles({});
+    var ch = styleEdit.channel === 'fg' ? 'fg' : 'bg';
+    var clean = {};
+    Object.keys(styleEdit.working).forEach(function(rc){
+      var st = styleEdit.working[rc];
+      var next = ch === 'bg'
+        ? {bg: '', fg: normHex(st.fg)}
+        : {bg: normHex(st.bg), fg: ''};
+      if(next.bg || next.fg) clean[rc] = next;
+    });
+    styleEdit.working = clean;
+    applyStyles(clean);
   }
 
   // ===== 样式预设管理 =====
@@ -1108,8 +1099,10 @@
     }
     if(e.target.closest && e.target.closest('#style-manage-presets')){ openPresetManage(); return; }
     if(e.target.closest && e.target.closest('#style-clear-all')){
-      openConfirmDialog('确认清空全部样式？',
-        '将清除当前方案第 2～' + CFG.COLS + ' 列已设置的全部样式。',
+      openConfirmDialog('确认清空全部' + (styleEdit.channel === 'fg' ? '文字' : '底色') + '？',
+        '将清除当前方案已设置的' + (styleEdit.channel === 'fg'
+          ? '全部文字颜色，底色保留。'
+          : '全部底色，文字颜色保留。'),
         clearAllStyles);
       return;
     }
