@@ -247,6 +247,7 @@
           <button class="scheme-toggle" id="scheme-toggle" type="button" title="切换方案">▾</button>
         </div>
         <button class="btn" id="btn-add">＋ 新增</button>
+        <button class="btn" id="btn-copy" title="复制当前方案">复制</button>
       </div>
       <div class="scheme-actions">
         <button class="btn danger" id="btn-del">删除</button>
@@ -318,7 +319,7 @@
         <li><b>样式选择</b>：范围为第 2～9 列（含第一行、第八行），第一列不可设置；预设有黑底白字、深灰底白字、墨蓝色白字、红底白字、浅灰底黑字、浅蓝底黑字、浅黄底黑字、浅橙底黑字、浅紫底黑字、浅绿底黑字；点上方「底色 / 文字」任一段进入样式选择，编辑中点其他段切换，再点当前段位或「确认」保存退出；「底色」只改底色、「文字」只改文字，芯片按颜色合并展示（文字模式另附红色 FF0000、灰色 A2A2A2 两种字体色；点格子改对应一半，再点一次只取消该半边）；点「管理」可新增、编辑、删除自定义预设，编辑/删除不会改变已涂格子的颜色；<b>点格子应用样式，再点一次取消</b>；选「清空」后点击同样恢复默认样式；点「清空全部」并确认后，「底色」模式仅清除全部底色、「文字」模式仅清除全部文字色。确认后随当前方案保存；「重置」会连同第 2～10 行第 2～9 格的样式一起清除</li>
         <li><b>数据自动保存在本浏览器</b>：刷新/重开/页面更新都不丢，每人各自一份，不写回任何文件</li>
         <li><b>导出</b>：可导出当前方案，或在「批量导出」中勾选多个方案合并为 1 个 JSON 文件；导出文件随时可通过「导入」完整还原（含表格内容、样式与备注/备选/图例）</li>
-        <li>多方案之间数据相互独立，可随时切换、新增、改名、删除；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
+        <li>多方案之间数据相互独立，可随时切换、新增、复制、改名、删除；「复制」会把当前方案的表格内容、样式与备注/备选/图例完整复制为「原名副本」（重名时自动加序号），并插入到原方案之后；在方案下拉列表中拖动或点 ↑/↓ 可调整顺序</li>
       </ul>
     </div>
   </div>
@@ -1306,6 +1307,21 @@
     while(names.indexOf(name) !== -1){ n++; name = '方案' + n; }
     var id = 's' + Date.now();
     schemes.push({id: id, name: name, data: defaultData(), note: '', alt: '', legend: '', styles: {}});
+    switchScheme(id);
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', function(){
+    saveCurrent();
+    var s = current(); if(!s) return;
+    var names = schemes.map(function(x){ return x.name; });
+    var base = s.name, n = 1, name = base + '副本';
+    while(names.indexOf(name) !== -1){ n++; name = base + '副本' + n; }
+    var id = 's' + Date.now();
+    while(schemes.some(function(x){ return x.id === id; })){ id = 's' + Date.now(); }
+    var idx = schemeIndex(s.id);
+    var copy = JSON.parse(JSON.stringify(s));
+    copy.id = id; copy.name = name;
+    schemes.splice(idx + 1, 0, copy);
     switchScheme(id);
   });
 
